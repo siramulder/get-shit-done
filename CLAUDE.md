@@ -3,6 +3,7 @@
 ## Project Overview
 A simple web app for manually prioritizing tasks. Users add tasks, reorder them by importance, and mark them done.
 MVP1 shipped. Current work: **v2 "ตัดสินใจทีละคู่"** — pairwise ordering review, deadline labels, inline title editing, universal undo/redo.
+Where v2 stands (2026-11-29): slices 0–3 and visual direction G are live; slice 4 (inline title edit) is done on branch `slice-4`, waiting for the PO to try it before merge; slice 5 (QA and close-out) is next.
 - MVP1 requirements: `docs/PRD.md`
 - v2 requirements and acceptance criteria: `docs/PRD-v2.md` — always check it before implementing a feature.
 - Slice status, past decisions, and what comes next: `docs/DEV_PLAN.md` — read it before starting work.
@@ -167,6 +168,10 @@ Tokens (declared in `src/index.css` with `@theme static` — `static` keeps toke
 - Date field in tests: `fireEvent.change(input, { target: { value: 'YYYY-MM-DD' } })` stands for picking a date (and `''` for a half-typed one). jsdom cannot show the browser's segment editing — that is manual (MANUAL_QA M-33).
 - A test that needs another timezone uses `vi.stubEnv('TZ', …)` + `vi.unstubAllEnvs()` and first asserts `getTimezoneOffset()` so a switch that did not take effect cannot pass silently.
 - A test that starts a pointer drag must end it and then wait ~60ms: dnd-kit keeps a click-swallowing listener on `document` for 50ms, which can eat clicks in the next test.
+- Manual checks in a real browser (what slice 4 and G taught):
+  - The app's browser pane throttles a page while the pane is hidden (1–3 frames/s): dnd-kit's keyboard and pointer dragging stall, fps numbers mean nothing, and `element.blur()` from a script fires no blur event. Check `tabs_context` first; if the pane is hidden, measure drags and fps in Chrome (Claude in Chrome) instead.
+  - The Chrome tool's `left_click_drag` jumps from start to end in one move, so dnd-kit picks the row up and then cancels (on `main` too). To test a real reorder, send pointer events from a script one frame at a time and, after `pointerup`, dispatch the `click` a browser would fire on the common ancestor of the press and release targets — that is how "a drop never opens the title field" was proven (MANUAL_QA M-36).
+  - Read the live region a second or so after a drag ends: the cancel / drop announcement comes after the pick-up one.
 - Tests that need fake `setTimeout` (review-mode hold): use `vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'] })` — never fake `setImmediate` (React's scheduler uses it in Node and rendering stalls) — plus `userEvent.setup({ advanceTimers: vi.advanceTimersByTime })`, and advance inside `act`. `src/test/setup.ts` stubs a `jest` global so @testing-library/react advances vitest's clock after each event; without it user-event hangs.
 - MVP1 tests (P1-xx, P2-xx) must keep passing through v2. If one legitimately no longer applies, stop and ask before changing it.
 - When a PO decision changes behaviour that existing tests pin (e.g. US-18, new task on top): update the expected values test by test with the id kept and the description corrected; never change shared helpers (`setup`, `addTasks`, `openWith`) to hide the change; and if a test's action became a no-op (↑ on the new top row, ↩ of a task already last), re-target it so it still exercises a real change — a vacuous pass is a weakened test.
@@ -180,5 +185,5 @@ Tokens (declared in `src/index.css` with `@theme static` — `static` keeps toke
 1. Work one slice at a time, in the order in `docs/DEV_PLAN.md`. Propose a plan first (Plan Mode) and wait for approval.
 2. Write tests first from the AC in `docs/PRD-v2.md`, see them fail, then implement.
 3. Before saying a slice is done: `npm test -- --run`, the shuffled run ×3, `npm run build`, `npm run lint`, and `scripts/verify-v2.sh`. When a slice starts, add its `SLICE_<n>` id list to verify-v2 and bump `LATEST_SLICE`.
-4. Keep changes scoped to the current slice; one slice = one commit (plus a separate commit for verify-script changes). A fix to a shipped slice gets a `fix(v2):` commit and its own test ids appended to that slice's `SLICE_<n>` list. A PO change to shipped behaviour gets a new US/AC in `docs/PRD-v2.md` and its ids appended to the `SLICE_<n>` of the code it changes (US-18 → `SLICE_2`).
+4. Keep changes scoped to the current slice; one slice = one commit (plus a separate commit for verify-script changes). A fix to a shipped slice gets a `fix(v2):` commit and its own test ids appended to that slice's `SLICE_<n>` list. A PO change to shipped behaviour gets a new US/AC in `docs/PRD-v2.md` and its ids appended to the `SLICE_<n>` of the code it changes (US-18 → `SLICE_2`). A visual-direction guard test (`SG-xx`) does the same: SG-01 → `SLICE_3`, SG-02 → `SLICE_1`, SG-03 → `SLICE_4`.
 5. Summarize what changed and anything not yet meeting the AC, and update `docs/DEV_PLAN.md`.
