@@ -98,47 +98,59 @@ If a task seems to need any of these, stop and ask instead of implementing.
 - Delete is immediate: no confirm dialog, never `window.confirm`.
 - UI text in Thai unless told otherwise.
 
-## Visual Direction (R — neon on black, dark only)
-- The app is **dark only** (PO decision 2026-11-02): one token set, `color-scheme: dark`, no `prefers-color-scheme` media query and no `dark:` variants anywhere (`scripts/verify-v2.sh` V2-16 scans `src`, V2-17 scans the built CSS). The OS theme never changes the app.
+## Visual Direction (G — frosted glass on pastel light, one theme)
+- The app is **light only** (PO decision 2026-11-25, which reverses the dark-only decision of 2026-11-02): one token set, `color-scheme: light`, and no second theme. `scripts/verify-v2.sh` V2-16 (`src`) and V2-17 (the built CSS) fail on a `prefers-color-scheme` dark media query, a dark variant on a class, or a dark `color-scheme`. The OS theme never changes the app.
   - Tailwind v4 scans **every file in the repo** (docs, scripts, comments) for class candidates: a dark-variant class spelled out anywhere ships as a utility inside a media query. Never write one, not even in docs; scripts that need one build the string at run time (see `verify-v2.selftest.sh`).
-- Mood: a highlighter on black paper. Calm near-black page, near-white ink, and neon used only where it means something.
-- Two neon hues only, plus black/near-white/gray. Every color has one job:
-  - neon (lime) = the app and deciding: header title, primary buttons, "ตรวจลำดับ", both review cards
-  - hot (pink) = time that needs attention: overdue badge fill, the dot in the "today" badge
-  - everything else is ink, paper, or muted gray; done tasks are muted gray + strikethrough
-- Neon is only ever a fill. Text on neon is always `on-neon` (#0a0a0a). Neon text appears only on black backgrounds (the header title, the skip button). Never neon text on paper.
-  - "Black background" means the `header` token, not `bg-ink`: `ink` is near-white (#f5f5f5), where neon on it reads at 1.09:1. The skip button is `bg-header text-neon border-2 border-ink`.
-  - Focus rings are ink, except controls on the black header bar, which use a neon ring (ink is invisible there).
-  - Secondary buttons on the header bar ("เลิกทำ", "ทำซ้ำ"): neon text + 2px neon border on a transparent fill; disabled = muted text + muted border. This is the other place neon text is allowed, because the header is always black.
-- Both review cards always use the same color, so color never favors one answer.
-- Due-date badges (`DueBadgeLabel`, `text-sm font-semibold`) — same words in the list and on the review cards, colours follow the background:
+- Mood: frosted glass sheets over a pale lavender page with three soft pastel lights behind them. Calm, light, and colour only where it means something.
+- Every colour has one job:
+  - primary (violet) = the app and deciding: "เพิ่มงาน", "ตรวจลำดับ", "อีกรอบ". Always a fill with `on-primary` text.
+  - time (crimson) = time that needs attention: the overdue badge fill (with `on-time` text) and the dot in the "วันนี้" badge. Nothing else.
+  - ink = all main text, glyphs and every focus ring; muted = secondary text, placeholder, done tasks (+ strikethrough).
+  - the blob colours (peach, lavender, mint) are decoration only: never text, never a signal.
+- Surfaces — four kinds, each a utility defined in `src/index.css`:
 
-  | badge | in the list (surface) | on a review card (neon) |
+  | utility | what it is | where |
   |---|---|---|
-  | overdue "เลยกำหนด N วัน" | `bg-hot text-on-neon rounded-[6px]` | the same |
-  | today "วันนี้" | `text-ink` + a decorative 8px `bg-hot` dot (`aria-hidden`) | `text-on-neon` + the dot in `bg-on-neon` (PO 2026-11-13: hot on neon is only 2.95:1) |
-  | tomorrow "พรุ่งนี้" / later "24 ต.ค." | `text-muted` | `text-on-neon` |
+  | `glass` | translucent fill + 1px light edge + shadow + `backdrop-filter: blur(18px) saturate(150%)` | **outer surfaces only**: header bar, task rows, both review cards, and buttons sitting directly on the page ("ข้าม") |
+  | `chip` | the same translucent fill + edge, **no blur, no shadow**; hover = well fill; disabled = no fill, no edge | buttons *inside* a glass surface: ↑ ↓ ✓ ✕ in a row, "เลิกทำ"/"ทำซ้ำ" in the header, ↩ ✕ in done rows |
+  | `well` | denser white sheet + 1px ink-tinted edge | the text box, "+ กำหนดส่ง", the "วันนี้" badge, the date editor and its date field, done rows, the counter, the newer-version notice |
+  | `well-dashed` | `well` with a dashed edge | `EmptyState` |
 
-  Never `text-muted` or `text-ink` on neon. Every state has words; colour is never the only signal (AC-12.4).
-- No glow, no gradients, no shadows. Borders are 2px ink. Radius: rows 12px, review cards 20px, badges 6px, pills 999px.
-- All colors come from tokens in src/index.css. Components never contain hex values or Tailwind palette colors (gray-500 etc.).
-- Font: Chakra Petch 500/600/700 (Google Fonts link in index.html), fallback system-ui, sans-serif; line-height 1.55.
+  - **Never blur inside blur.** Nothing inside a `glass` surface may itself be `glass` (test SG-01). A button inside glass is a `chip`, or a solid fill: "เสร็จ" in the date editor is `bg-ink text-on-ink` because a chip is invisible on a well (PO 2026-11-29).
+  - **Never rely on CSS order to override a surface utility.** If a variation of `glass` / `well` / `chip` is needed and no variant expresses it, make a complete utility of its own (like `well-dashed`) or put the state inside the `@utility` block (like `chip`'s `:hover` / `:disabled`). Do not stack a second utility on top and hope it wins.
+- The lights: three blurred circles (`blob`, `aria-hidden`, `pointer-events-none`, never focusable) behind the page — peach top-left, lavender middle-right, mint bottom-left. In the review mode the mode has its own set, centred vertically on the gap between the two cards and mirrored top/bottom, so neither card picks up more colour than the other.
+- Both review cards always use the same classes and the same height (a grid of two `1fr` rows, test SG-02), so neither colour nor size favours an answer.
+- **Required solid fallback** (V2-19 checks both blocks exist in `src/index.css`): under `@media (prefers-reduced-transparency: reduce)` and under `@supports not (backdrop-filter …)` the glass fill becomes solid #f8f6fc, the blur is removed, the blobs are hidden, and a `chip` becomes opaque white with a `muted` edge (8.5:1 against the row; its hover is the row colour, its disabled state stays empty). Why it is required: translucent glass over coloured lights is only readable because of the blur — without it (user setting, or a browser that cannot blur) text would sit on raw colour. The fallback rules are unlayered CSS, so they beat the utilities by cascade layer, not by order.
+- Due-date badges (`DueBadgeLabel`, `text-sm font-semibold`, corners `rounded-[14px]` so a badge that wraps to two lines on a narrow screen is a rounded box, not a tall capsule) — **exactly the same in the list and on a review card** (test S3-11 compares the class names):
 
-Tokens (declared in `src/index.css` with `@theme static` — `static` keeps tokens no class uses yet, e.g. `hot`; one value per token, use as `bg-paper`, `text-ink`, `bg-neon` … never with `dark:` variants). `scripts/verify-v2.sh` V2-14 fails on any hex or Tailwind palette colour in `src/components` or `src/App.tsx`:
+  | badge | style |
+  |---|---|
+  | overdue "เลยกำหนด N วัน" | `bg-time text-on-time` fill |
+  | today "วันนี้" | `well` + `text-ink` + a decorative 8px `bg-time` dot (`aria-hidden`) |
+  | tomorrow "พรุ่งนี้" / later "24 ต.ค." | `text-muted`, no fill |
+
+  Every state has words; colour is never the only signal (AC-12.4).
+- Radius: rows 18px, review cards 26px, text box and date editor 16px, date field 12px, badges and the due-date button 14px, round buttons / pills / counter 999px. The header bar is full width with square corners.
+- Focus rings are ink everywhere (2px, offset 2px; 2.5px / offset 4px on the review cards).
+- Contrast (measured in the browser, MANUAL_QA M-40): text ≥ 4.5:1 and glyphs / focus rings ≥ 3:1 over each of the three lights and over the bare page. It depends on the lights staying pale and behind a blurred sheet — re-measure after changing a blob colour, its opacity, the glass alpha or the blur.
+- All colours come from tokens in `src/index.css`. Components never contain hex values or Tailwind palette colours (gray-500 etc.).
+- Font: IBM Plex Sans Thai 400/500/600/700 (Google Fonts link in `index.html`), fallback system-ui, sans-serif; line-height 1.5.
+
+Tokens (declared in `src/index.css` with `@theme static` — `static` keeps tokens no class uses yet; one value per token, use as `bg-page`, `text-ink`, `bg-primary` …). `scripts/verify-v2.sh` V2-14 fails on any hex or Tailwind palette colour in `src/components` or `src/App.tsx`:
 
 | token | value | used for |
 |---|---|---|
-| paper | #0a0a0a | page background |
-| surface | #171717 | task rows, text box |
-| ink | #f5f5f5 | main text, borders, focus ring |
-| muted | #a3a3a3 | secondary text, placeholder, done tasks |
-| line | #a3a3a3 | 2px row borders |
-| disabled | #404040 | disabled ↑↓ buttons |
-| header | #0a0a0a | app header bar |
-| header-line | #262626 | 2px line under the header |
-| neon | #c6ff00 | see the rules above |
-| on-neon | #0a0a0a | text on neon and on hot |
-| hot | #ff2e88 | see the rules above |
+| page | #efeaf6 | page background |
+| glass / glass-edge | rgba(255,255,255,.5) / rgba(255,255,255,.75) | `glass` and `chip` fill and edge (solid #f8f6fc in the fallback) |
+| well / well-edge | rgba(255,255,255,.7) / rgba(26,21,48,.12) | `well` fill and edge |
+| ink | #1a1530 | main text, glyphs, focus rings, the "เสร็จ" fill |
+| on-ink | #ffffff | text on an ink fill |
+| muted | #4a4560 | secondary text, placeholder, done tasks, chip edge in the fallback |
+| disabled | rgba(26,21,48,.28) | glyph / text of a disabled button |
+| primary / on-primary | #5b3df5 / #ffffff | primary buttons and their text |
+| time / on-time | #d1004f / #ffffff | see the rules above |
+| blob-peach / blob-lavender / blob-mint | #ffb4a2 / #b8a9ff / #9ff0d0 | the decorative lights |
+| `--shadow-glass` | 0 8px 24px rgba(60,40,120,.12) | shadow of `glass` |
 
 ## Testing Conventions
 - Put the requirement ID in the test name — v2 uses the AC ids from `docs/PRD-v2.md` (e.g. `it('AC-7.2 swaps the pair and advances', …)`); MVP1 tests keep their P1-xx / P2-xx ids.
