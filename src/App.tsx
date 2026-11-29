@@ -32,6 +32,7 @@ function App() {
     moveTask,
     reorderTasks,
     setDueDate,
+    renameTask,
     undo,
     redo,
     canUndo,
@@ -253,6 +254,7 @@ function App() {
               onDelete={deleteTask}
               onReorder={reorderTasks}
               onSetDueDate={setDueDate}
+              onRename={renameTask}
               focusFallback={focusInput}
             />
           )}

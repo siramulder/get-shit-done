@@ -1350,3 +1350,124 @@ describe('deadline (slice 3)', () => {
     expect(undoButton()).toHaveAccessibleDescription(labels.history.setDue('A'))
   })
 })
+
+describe('rename (slice 4)', () => {
+  const freeze = (date: Date) => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(date)
+  }
+  const seedV2 = (tasks: Task[]) => localStorage.setItem(STORAGE_KEY, JSON.stringify({ schemaVersion: 2, tasks }))
+  const todo = (id: string, title: string, order: number, dueDate?: string): Task => ({
+    id, title, order, status: 'todo', createdAt: local(5, 1).toISOString(), ...(dueDate === undefined ? {} : { dueDate }),
+  })
+  const storedTasks = () =>
+    (JSON.parse(localStorage.getItem(STORAGE_KEY) ?? '{"schemaVersion":2,"tasks":[]}') as Store).tasks
+  const titleButton = (title: string) => button(labels.rename.button(title))
+  const titleInput = (title: string) =>
+    screen.getByRole<HTMLInputElement>('textbox', { name: labels.rename.input(title) })
+  const queryTitleInput = (title: string) => screen.queryByRole('textbox', { name: labels.rename.input(title) })
+
+  it('AC-14.2 a title typed with spaces around it is saved trimmed, by Enter and by leaving the field; the row keeps its place and its badge', async () => {
+    freeze(local(17, 9))
+    const [a, b, c] = [todo('a', 'A', 0), todo('b', 'ซื้อนม', 1, '2026-10-24'), todo('c', 'C', 2)]
+    seedV2([a, b, c])
+    const { user } = setup()
+    await user.click(titleButton('ซื้อนม'))
+    await user.clear(titleInput('ซื้อนม'))
+    await user.keyboard('  ซื้อนมสด  {Enter}')
+    expect(queryTitleInput('ซื้อนม')).not.toBeInTheDocument()
+    expect(todoTitles()).toEqual(['A', 'ซื้อนมสด', 'C']) // still the second row
+    expect(button(labels.due.buttonWithBadge('ซื้อนมสด', '24 ต.ค.'))).toBeInTheDocument() // the due date came along
+    expect(storedTasks()).toStrictEqual([a, { ...b, title: 'ซื้อนมสด' }, c]) // order numbers untouched
+
+    await user.click(titleButton('C'))
+    await user.keyboard('2  ')
+    await user.click(screen.getByRole('heading', { name: labels.todoHeading })) // focus leaves the field
+    expect(todoTitles()).toEqual(['A', 'ซื้อนมสด', 'C2'])
+    expect(storedTasks()).toStrictEqual([a, { ...b, title: 'ซื้อนมสด' }, { ...c, title: 'C2' }])
+  })
+
+  it('AC-14.5 with focus in the title field ⌘Z / Ctrl+Z / ⇧⌘Z / Ctrl+Y belong to the browser: no app undo or redo, not prevented', async () => {
+    const { user } = setup()
+    await addTasks(user, 'A', 'B') // listed B, A
+    await user.click(button(labels.moveDown('B'))) // A, B
+    await user.click(button(labels.moveDown('A'))) // B, A
+    await user.click(undoButton()) // A, B — now there is something to undo and something to redo
+    expect(todoTitles()).toEqual(['A', 'B'])
+    expect(redoButton()).toBeEnabled()
+    await user.click(titleButton('A'))
+    await user.keyboard('x')
+    expect(titleInput('A')).toHaveFocus()
+
+    for (const init of [
+      keyZ({ metaKey: true }),
+      keyZ({ ctrlKey: true }),
+      keyZ({ metaKey: true, shiftKey: true }),
+      keyY({ ctrlKey: true }),
+    ]) {
+      expect(fireEvent.keyDown(titleInput('A'), init)).toBe(true) // not prevented: the browser's own text undo runs
+      expect(todoTitles()).toEqual(['A', 'B'])
+      expect(titleInput('A')).toHaveValue('Ax')
+      expect(undoButton()).toHaveAccessibleDescription(labels.history.move('B'))
+      expect(redoButton()).toBeEnabled()
+    }
+  })
+
+  it('AC-14.6 after saving, ⌘Z outside the field brings the old title back and ⇧⌘Z the new one; both are announced', async () => {
+    const { user } = setup()
+    await addTasks(user, 'ซื้อนม')
+    await user.click(titleButton('ซื้อนม'))
+    await user.keyboard('สด{Enter}')
+    expect(todoTitles()).toEqual(['ซื้อนมสด'])
+    expect(titleButton('ซื้อนมสด')).toHaveFocus() // outside the field
+    expect(undoButton()).toHaveAccessibleDescription(labels.history.rename('ซื้อนม', 'ซื้อนมสด'))
+
+    expect(fireEvent.keyDown(document.activeElement ?? document.body, keyZ({ metaKey: true }))).toBe(false) // handled
+    expect(todoTitles()).toEqual(['ซื้อนม'])
+    expect(storedTasks().map((t) => t.title)).toEqual(['ซื้อนม'])
+    expect(screen.getByText('เลิกทำ: แก้ชื่อ "ซื้อนม" เป็น "ซื้อนมสด"')).toHaveAttribute('aria-live', 'polite')
+
+    expect(fireEvent.keyDown(document.activeElement ?? document.body, keyZ({ metaKey: true, shiftKey: true }))).toBe(false)
+    expect(todoTitles()).toEqual(['ซื้อนมสด'])
+    expect(storedTasks().map((t) => t.title)).toEqual(['ซื้อนมสด'])
+    expect(screen.getByText('ทำซ้ำ: แก้ชื่อ "ซื้อนม" เป็น "ซื้อนมสด"')).toHaveAttribute('aria-live', 'polite')
+  })
+
+  it('AC-14.7 a row in "เสร็จวันนี้" has no rename button, and clicking its title opens no field', async () => {
+    const { user } = setup()
+    await addTasks(user, 'A', 'B')
+    await user.click(button(labels.complete('A')))
+    expect(doneTitles()).toEqual(['A'])
+    expect(within(doneList()).queryByRole('button', { name: labels.rename.button('A') })).not.toBeInTheDocument()
+    await user.click(within(doneList()).getByText('A'))
+    expect(within(doneList()).queryByRole('textbox')).not.toBeInTheDocument()
+    expect(screen.getAllByRole('textbox')).toHaveLength(1) // only the add-task box
+    expect(titleButton('B')).toBeInTheDocument() // while a todo row does have it
+  })
+
+  it('S4-09 pressing another button of the row while editing saves the title first and then does its own job: two undo steps', async () => {
+    const { user } = setup()
+    await addTasks(user, 'A', 'B') // listed B, A
+    await user.click(titleButton('A'))
+    await user.keyboard('2')
+    await user.click(button(labels.complete('A'))) // the row is still called A at the moment of the press
+    expect(doneTitles()).toEqual(['A2'])
+    expect(todoTitles()).toEqual(['B'])
+    await user.click(undoButton()) // first the completion …
+    expect(todoTitles()).toEqual(['B', 'A2'])
+    expect(undoButton()).toHaveAccessibleDescription(labels.history.rename('A', 'A2'))
+    await user.click(undoButton()) // … then the new title
+    expect(todoTitles()).toEqual(['B', 'A'])
+  })
+
+  it('S4-10 the review cards show the new title', async () => {
+    const { user } = setup()
+    await addTasks(user, 'A', 'B')
+    await user.click(titleButton('A'))
+    await user.keyboard('2{Enter}')
+    await user.click(button(labels.review.button))
+    const dialog = screen.getByRole('dialog')
+    expect(within(dialog).getByText('A2')).toBeInTheDocument()
+    expect(within(dialog).queryByText('A')).not.toBeInTheDocument()
+  })
+})

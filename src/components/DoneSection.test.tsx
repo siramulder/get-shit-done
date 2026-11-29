@@ -39,4 +39,15 @@ describe('DoneSection', () => {
     expect(onUncomplete).toHaveBeenCalledExactlyOnceWith('done-1')
     expect(onDelete).toHaveBeenCalledExactlyOnceWith('done-1')
   })
+
+  it('AC-14.7 a finished task has no rename button and its title is plain text: clicking it opens no field', async () => {
+    const user = userEvent.setup()
+    render(<DoneSection tasks={[done]} onUncomplete={vi.fn()} onDelete={vi.fn()} focusFallback={vi.fn()} />)
+    expect(screen.queryByRole('button', { name: labels.rename.button(done.title) })).not.toBeInTheDocument()
+    const title = screen.getByText(done.title)
+    expect(title.closest('button')).toBeNull()
+    await user.click(title)
+    expect(screen.queryByRole('textbox')).not.toBeInTheDocument()
+    expect(screen.getByText(done.title)).toBeInTheDocument()
+  })
 })

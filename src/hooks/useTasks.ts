@@ -164,6 +164,21 @@ export function useTasks() {
     )
   }
 
+  // A new title for a todo task: trimmed like a new task's, and nothing else about the task changes (not its
+  // order, not its due date). An empty title, the title it already has, a done task or an unknown id is a no-op.
+  function renameTask(id: string, title: string) {
+    const trimmed = title.trim()
+    if (trimmed === '') return
+    apply(
+      (prev) => {
+        const target = prev.find((t) => t.id === id)
+        if (target === undefined || target.status !== 'todo' || target.title === trimmed) return prev
+        return prev.map((t): Task => (t === target ? { ...t, title: trimmed } : t))
+      },
+      (prev) => labels.history.rename(titleOf(prev, id), trimmed),
+    )
+  }
+
   function deleteTask(id: string) {
     apply(
       (prev) => prev.filter((t) => t.id !== id),
@@ -223,6 +238,7 @@ export function useTasks() {
     moveTask,
     reorderTasks,
     setDueDate,
+    renameTask,
     undo,
     redo,
     canUndo: !newerVersion && lastPast !== undefined,

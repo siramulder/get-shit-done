@@ -18,6 +18,7 @@ type Props = {
   onDelete: (id: string) => void
   /** `null` removes the due date. */
   onSetDueDate: (id: string, dueDate: string | null) => void
+  onRename: (id: string, title: string) => void
   focusFallback: () => void
 }
 
@@ -49,6 +50,7 @@ export function TaskItem({
   onComplete,
   onDelete,
   onSetDueDate,
+  onRename,
   focusFallback,
 }: Props) {
   const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging } =
@@ -79,6 +81,51 @@ export function TaskItem({
     dueButtonRef.current?.focus()
   }
 
+  // Renaming: the title is a button; pressing it swaps it for a one-line field holding a draft of the title.
+  const [editingTitle, setEditingTitle] = useState(false)
+  const [draft, setDraft] = useState('')
+  const titleButtonRef = useRef<HTMLButtonElement>(null)
+  const titleInputRef = useRef<HTMLInputElement>(null)
+  const focusTitleButton = useRef(false)
+
+  // Opening puts focus in the field with the caret after the last character; closing with Enter / Escape puts it
+  // back on the title button (which only exists again after this render), so the next ⌘Z is outside the field.
+  useEffect(() => {
+    if (editingTitle) {
+      const input = titleInputRef.current
+      input?.focus()
+      input?.setSelectionRange(input.value.length, input.value.length)
+    } else if (focusTitleButton.current) {
+      focusTitleButton.current = false
+      titleButtonRef.current?.focus()
+    }
+  }, [editingTitle])
+
+  function startRename() {
+    setDraft(task.title)
+    setEditingTitle(true)
+  }
+
+  // Enter and leaving the field save; an empty title or an unchanged one saves nothing and the old title shows again.
+  function finishRename(save: boolean, backToButton: boolean) {
+    const title = draft.trim()
+    if (save && title !== '' && title !== task.title) onRename(task.id, title)
+    focusTitleButton.current = backToButton
+    setEditingTitle(false)
+  }
+
+  // Handled on the field itself, never on window / document (Escape must stay free for keyboard dragging).
+  // Enter is prevented: focus moves to the title button during this keydown, and without that the key press that
+  // follows would land on the button, press it, and open the field again.
+  function handleTitleKeyDown(event: KeyboardEvent<HTMLInputElement>) {
+    if (event.key === 'Enter') {
+      event.preventDefault()
+      finishRename(true, true)
+    } else if (event.key === 'Escape') {
+      finishRename(false, true)
+    }
+  }
+
   // Escape is handled on the editor itself, never on window / document (it must stay free for keyboard dragging).
   function handleEditorKeyDown(event: KeyboardEvent<HTMLDivElement>) {
     if (event.key === 'Escape') closeDueEditor()
@@ -87,9 +134,11 @@ export function TaskItem({
   return (
     // Pointer drags start anywhere on the card (CardPointerSensor skips its buttons and the due-date editor); the
     // activator ref and attributes stay on the handle so keyboard dragging and screen-reader semantics live there.
+    // While the title is being edited the whole row is marked `data-no-drag`: no pointer drag starts from it.
     <li
       ref={setNodeRef}
       {...listeners}
+      data-no-drag={editingTitle ? '' : undefined}
       style={{ transform: CSS.Transform.toString(transform), transition }}
       className={`glass flex cursor-grab flex-wrap items-center gap-1 rounded-[18px] p-1.5 active:cursor-grabbing ${
         isDragging ? 'relative z-10 outline-2 outline-ink' : ''
@@ -105,7 +154,35 @@ export function TaskItem({
         <span aria-hidden="true">⠿</span>
       </button>
       <div className="flex min-w-0 flex-1 flex-col items-start px-1">
-        <span className="min-w-0 max-w-full break-words text-[17px] font-semibold text-ink">{task.title}</span>
+        {editingTitle ? (
+          <input
+            ref={titleInputRef}
+            type="text"
+            aria-label={labels.rename.input(task.title)}
+            value={draft}
+            autoComplete="off"
+            onChange={(event) => setDraft(event.target.value)}
+            onKeyDown={handleTitleKeyDown}
+            onBlur={() => finishRename(true, false)}
+            className={`well h-10 w-full min-w-0 cursor-text rounded-xl px-2 text-[17px] font-semibold text-ink ${focusRing}`}
+          />
+        ) : (
+          // The title is the rename button (labels.rename.button). It stays a place to drag the row from (`data-drag-surface`):
+          // press and move drags, press and release edits. It is not a Tab stop (PO 2026-11-19: the row's Tab order stays
+          // as it was) and, at one line of text, it is the second control below the 40px minimum. Visual direction G: it is
+          // text on the glass row (no fill, like ⠿), and the field that replaces it is a well, like the date field.
+          <button
+            ref={titleButtonRef}
+            type="button"
+            tabIndex={-1}
+            data-drag-surface=""
+            aria-label={labels.rename.button(task.title)}
+            onClick={startRename}
+            className={`-mx-1 min-w-0 max-w-full cursor-grab break-words rounded-[10px] px-1 text-left text-[17px] font-semibold text-ink hover:bg-ink/10 active:cursor-grabbing ${focusRing}`}
+          >
+            {task.title}
+          </button>
+        )}
         <button
           ref={dueButtonRef}
           type="button"

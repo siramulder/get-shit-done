@@ -572,6 +572,8 @@ describe('undo / redo history (slice 2)', () => {
     ['setDueDate', (r) => r.current.setDueDate(idOf(r, 'B'), '2026-10-20')],
     ['setDueDate on a task that already has one', (r) => r.current.setDueDate(idOf(r, 'C'), '2026-10-20')],
     ['setDueDate(null) (clearing the due date)', (r) => r.current.setDueDate(idOf(r, 'C'), null)],
+    ['renameTask', (r) => r.current.renameTask(idOf(r, 'B'), 'B2')],
+    ['renameTask on the task that has a due date', (r) => r.current.renameTask(idOf(r, 'C'), 'C2')],
   ])('AC-15.2 undo after %s restores the exact previous state, completedAt and dueDate included', (_name, run) => {
     freezeAt(local(5, 9))
     const { result } = setup('A', 'B', 'C', 'D')
@@ -943,5 +945,108 @@ describe('due date (slice 3)', () => {
     act(() => result.current.undo())
     expect(result.current.lastRedoLabel).toBe(labels.history.clearDue('A'))
     expect(result.current.lastUndoLabel).toBe(labels.history.setDue('B'))
+  })
+})
+
+describe('rename (slice 4)', () => {
+  const seedV2 = (tasks: Task[]) => localStorage.setItem(STORAGE_KEY, JSON.stringify({ schemaVersion: 2, tasks }))
+  const rawStore = () => localStorage.getItem(STORAGE_KEY)
+  const a: Task = { id: 'a', title: 'A', order: 0, status: 'todo', createdAt: '2026-10-05T01:00:00.000Z' }
+  const b: Task = {
+    id: 'b', title: 'ซื้อนม', order: 1, status: 'todo', createdAt: '2026-10-05T02:00:00.000Z', dueDate: '2026-10-24',
+  }
+  const c: Task = { id: 'c', title: 'C', order: 2, status: 'todo', createdAt: '2026-10-05T03:00:00.000Z' }
+  // Finished "today" for a clock frozen on 17 October 2026.
+  const d: Task = {
+    id: 'd', title: 'D', order: 7, status: 'done', createdAt: '2026-10-05T04:00:00.000Z', completedAt: local(17, 8).toISOString(),
+  }
+
+  it('AC-14.2 renameTask saves the trimmed title and touches nothing else: order, due date and position stay', () => {
+    freezeAt(local(17, 9))
+    seedV2([a, b, c, d])
+    const { result } = renderHook(() => useTasks())
+    act(() => result.current.renameTask('b', '  ซื้อนมสด  '))
+    const renamed: Task = { ...b, title: 'ซื้อนมสด' }
+    expect(titles(result.current.todoTasks)).toEqual(['A', 'ซื้อนมสด', 'C'])
+    expect(result.current.todoTasks).toStrictEqual([a, renamed, c]) // same order numbers, same due date, same ids
+    expect(result.current.doneTodayTasks).toStrictEqual([d])
+    expect(stored()).toStrictEqual([a, renamed, c, d]) // same position in the stored array, saved at once
+    // only the ends are trimmed: spaces inside the title are the user's
+    act(() => result.current.renameTask('a', ' ซื้อ  นม '))
+    expect(stored()[0]).toStrictEqual({ ...a, title: 'ซื้อ  นม' })
+  })
+
+  it.each([[''], ['   '], ['\t \n']])(
+    'AC-14.4 an empty or whitespace-only title (%j) keeps the old one: nothing changes, no history entry, nothing is written',
+    (title) => {
+      seedV2([a, b, c])
+      const raw = rawStore()
+      const setItem = vi.spyOn(Storage.prototype, 'setItem')
+      const { result } = renderHook(() => useTasks())
+      const before = snapshot(result)
+      act(() => result.current.renameTask('b', title))
+      expect(snapshot(result)).toStrictEqual(before)
+      expect(titles(result.current.todoTasks)).toEqual(['A', 'ซื้อนม', 'C'])
+      expect(result.current.canUndo).toBe(false)
+      expect(setItem).not.toHaveBeenCalled()
+      expect(rawStore()).toBe(raw)
+    },
+  )
+
+  it('AC-14.6 undo brings the old title back and redo the new one, in state and in localStorage', () => {
+    seedV2([a, b, c])
+    const { result } = renderHook(() => useTasks())
+    act(() => result.current.renameTask('b', 'ซื้อนมสด'))
+    act(() => result.current.undo())
+    expect(result.current.todoTasks).toStrictEqual([a, b, c])
+    expect(stored()).toStrictEqual([a, b, c])
+    act(() => result.current.redo())
+    expect(result.current.todoTasks).toStrictEqual([a, { ...b, title: 'ซื้อนมสด' }, c])
+    expect(stored()).toStrictEqual([a, { ...b, title: 'ซื้อนมสด' }, c])
+  })
+
+  it('S4-01 the title it already has (after trimming), an unknown id or a done task: no change, no history entry, no write', () => {
+    freezeAt(local(17, 9))
+    seedV2([a, b, c, d])
+    const raw = rawStore()
+    const setItem = vi.spyOn(Storage.prototype, 'setItem')
+    const { result } = renderHook(() => useTasks())
+    const before = snapshot(result)
+    act(() => result.current.renameTask('b', 'ซื้อนม'))
+    act(() => result.current.renameTask('b', '  ซื้อนม  '))
+    act(() => result.current.renameTask('x', 'ใหม่'))
+    act(() => result.current.renameTask('d', 'ใหม่')) // done tasks cannot be renamed (AC-14.7)
+    expect(snapshot(result)).toStrictEqual(before)
+    expect(result.current.doneTodayTasks).toStrictEqual([d])
+    expect(result.current.canUndo).toBe(false)
+    expect(setItem).not.toHaveBeenCalled()
+    expect(rawStore()).toBe(raw)
+  })
+
+  it('S4-02 newer-version data: renameTask does nothing and never writes', () => {
+    const raw =
+      '{\n  "schemaVersion": 3,\n  "tasks": [\n    {"id": "a", "title": "A", "order": 0, "status": "todo", "createdAt": "2026-10-05T01:00:00.000Z"}\n  ]\n}\n'
+    localStorage.setItem(STORAGE_KEY, raw)
+    const setItem = vi.spyOn(Storage.prototype, 'setItem')
+    const { result } = renderHook(() => useTasks())
+    expect(result.current.newerVersion).toBe(true)
+    act(() => result.current.renameTask('a', 'ใหม่'))
+    expect(result.current.todoTasks).toEqual([])
+    expect(result.current.canUndo).toBe(false)
+    expect(setItem).not.toHaveBeenCalled()
+    expect(rawStore()).toBe(raw)
+  })
+
+  it('S4-03 the history label names the old and the new title', () => {
+    seedV2([a, b, c])
+    const { result } = renderHook(() => useTasks())
+    act(() => result.current.renameTask('b', ' ซื้อนมสด '))
+    expect(result.current.lastUndoLabel).toBe(labels.history.rename('ซื้อนม', 'ซื้อนมสด'))
+    expect(result.current.lastUndoLabel).toBe('แก้ชื่อ "ซื้อนม" เป็น "ซื้อนมสด"')
+    act(() => result.current.renameTask('a', 'A2'))
+    expect(result.current.lastUndoLabel).toBe(labels.history.rename('A', 'A2'))
+    act(() => result.current.undo())
+    expect(result.current.lastRedoLabel).toBe(labels.history.rename('A', 'A2'))
+    expect(result.current.lastUndoLabel).toBe(labels.history.rename('ซื้อนม', 'ซื้อนมสด'))
   })
 })

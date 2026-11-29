@@ -35,7 +35,7 @@ function TestDnd({ children, onDragStart }: { children: ReactNode; onDragStart?:
 
 function renderItem(task: Task, position = MIDDLE, onDragStart?: OnDragStart, dueBadge: DueBadge | null = null) {
   const handlers = {
-    onMoveUp: vi.fn(), onMoveDown: vi.fn(), onComplete: vi.fn(), onDelete: vi.fn(), focusFallback: vi.fn(), onSetDueDate: vi.fn(),
+    onMoveUp: vi.fn(), onMoveDown: vi.fn(), onComplete: vi.fn(), onDelete: vi.fn(), focusFallback: vi.fn(), onSetDueDate: vi.fn(), onRename: vi.fn(),
   }
   render(
     <TestDnd onDragStart={onDragStart}>
@@ -328,7 +328,7 @@ describe('due date in a row (slice 3)', () => {
     const onDragStart = vi.fn()
     const task = withDue('2026-10-15')
     const handlers = {
-      onMoveUp: vi.fn(), onMoveDown: vi.fn(), onComplete: vi.fn(), onDelete: vi.fn(), focusFallback: vi.fn(), onSetDueDate: vi.fn(),
+      onMoveUp: vi.fn(), onMoveDown: vi.fn(), onComplete: vi.fn(), onDelete: vi.fn(), focusFallback: vi.fn(), onSetDueDate: vi.fn(), onRename: vi.fn(),
     }
     // Same sensor and activation distance as TaskList (the shared TestDnd above drops the distance).
     function AppDistanceDnd({ children }: { children: ReactNode }) {
@@ -456,5 +456,246 @@ describe('due date in a row (slice 3)', () => {
     expect(onSetDueDate).toHaveBeenCalledExactlyOnceWith('task-1', '2026-11-20')
     fireEvent.change(dateInput(), { target: { value: '1000-01-01' } }) // four digits: a complete year, however old
     expect(onSetDueDate).toHaveBeenLastCalledWith('task-1', '1000-01-01')
+  })
+})
+
+describe('rename in a row (slice 4)', () => {
+  const PRIMARY_BUTTON = { isPrimary: true, button: 0 }
+  const tick = (ms = 0) => new Promise((resolve) => setTimeout(resolve, ms))
+  const titleButton = (title = 'A') => button(labels.rename.button(title))
+  const queryTitleButton = (title = 'A') => screen.queryByRole('button', { name: labels.rename.button(title) })
+  const titleInput = (title = 'A') =>
+    screen.getByRole<HTMLInputElement>('textbox', { name: labels.rename.input(title) })
+  const queryTitleInput = (title = 'A') => screen.queryByRole('textbox', { name: labels.rename.input(title) })
+
+  // The title is a place to drag from, so these rows are rendered with the sensor exactly as TaskList sets it up:
+  // a press becomes a drag only after 5px. (The shared TestDnd drops that distance, which would turn every click
+  // on the title into a drag.)
+  function renderRow(task: Task, onDragStart?: OnDragStart, dueBadge: DueBadge | null = null) {
+    const handlers = {
+      onMoveUp: vi.fn(), onMoveDown: vi.fn(), onComplete: vi.fn(), onDelete: vi.fn(), focusFallback: vi.fn(), onSetDueDate: vi.fn(), onRename: vi.fn(),
+    }
+    function AppDistanceDnd({ children }: { children: ReactNode }) {
+      const sensors = useSensors(useSensor(CardPointerSensor, { activationConstraint: { distance: 5 } }))
+      return (
+        <DndContext sensors={sensors} onDragStart={onDragStart}>
+          {children}
+        </DndContext>
+      )
+    }
+    render(
+      <AppDistanceDnd>
+        <SortableContext items={[task.id]}>
+          <ul>
+            <TaskItem task={task} dueBadge={dueBadge} {...MIDDLE} {...handlers} />
+          </ul>
+        </SortableContext>
+      </AppDistanceDnd>,
+    )
+    return handlers
+  }
+  const press = (target: Element) => fireEvent.pointerDown(target, { ...PRIMARY_BUTTON, clientX: 100, clientY: 100 })
+  const moveTo = (x: number) => fireEvent.pointerMove(document, { ...PRIMARY_BUTTON, clientX: x, clientY: 100 })
+  const release = () => fireEvent.pointerUp(document, PRIMARY_BUTTON)
+
+  it.each([
+    ['the "แก้ชื่อ" button', () => button(labels.rename.button('ซื้อนม'))],
+    ['the title text', () => screen.getByText('ซื้อนม')],
+  ])('AC-14.1 pressing %s puts a field in place of the title: the old text, focus, caret at the end', async (_label, target) => {
+    const user = userEvent.setup()
+    const { onRename } = renderRow(makeTask('ซื้อนม'))
+    await user.click(target())
+    const input = titleInput('ซื้อนม')
+    expect(input).toHaveValue('ซื้อนม')
+    expect(input).toHaveFocus()
+    expect([input.selectionStart, input.selectionEnd]).toEqual(['ซื้อนม'.length, 'ซื้อนม'.length])
+    expect(queryTitleButton('ซื้อนม')).not.toBeInTheDocument() // the field replaces the title, it is not shown next to it
+    expect(screen.queryByText('ซื้อนม')).not.toBeInTheDocument()
+    expect(onRename).not.toHaveBeenCalled()
+  })
+
+  it.each<[string, (user: ReturnType<typeof userEvent.setup>) => Promise<void>]>([
+    ['Enter', (user) => user.keyboard('{Enter}')],
+    ['leaving the field (blur)', (user) => user.tab()],
+  ])('AC-14.2 "  ซื้อนมสด  " then %s saves the trimmed title once and closes the field', async (_label, finish) => {
+    const user = userEvent.setup()
+    const { onRename } = renderRow(makeTask('A'))
+    await user.click(titleButton())
+    await user.clear(titleInput())
+    await user.keyboard('  ซื้อนมสด  ')
+    expect(titleInput()).toHaveValue('  ซื้อนมสด  ') // spaces can be typed: the row's drag keys do not eat them
+    await finish(user)
+    expect(onRename).toHaveBeenCalledExactlyOnceWith('task-1', 'ซื้อนมสด')
+    expect(queryTitleInput()).not.toBeInTheDocument()
+    expect(titleButton()).toBeInTheDocument()
+  })
+
+  it('AC-14.3 Escape gives the old title back and saves nothing', async () => {
+    const user = userEvent.setup()
+    const { onRename } = renderRow(makeTask('A'))
+    await user.click(titleButton())
+    await user.keyboard('XYZ')
+    expect(titleInput()).toHaveValue('AXYZ')
+    await user.keyboard('{Escape}')
+    expect(onRename).not.toHaveBeenCalled()
+    expect(queryTitleInput()).not.toBeInTheDocument()
+    expect(screen.getByText('A')).toBe(titleButton())
+    // Opening it again starts from the saved title, not from what was typed and thrown away.
+    await user.click(titleButton())
+    expect(titleInput()).toHaveValue('A')
+  })
+
+  it.each<[string, string, (user: ReturnType<typeof userEvent.setup>) => Promise<void>]>([
+    ['an emptied field', '', (user) => user.keyboard('{Enter}')],
+    ['a field with only spaces', '   ', (user) => user.keyboard('{Enter}')],
+    ['an emptied field', '', (user) => user.tab()],
+  ])('AC-14.4 %s (%j) gives the old title back when it is confirmed or left', async (_label, typed, finish) => {
+    const user = userEvent.setup()
+    const { onRename } = renderRow(makeTask('A'))
+    await user.click(titleButton())
+    await user.clear(titleInput())
+    if (typed !== '') await user.keyboard(typed)
+    expect(titleInput()).toHaveValue(typed)
+    await finish(user)
+    expect(onRename).not.toHaveBeenCalled()
+    expect(queryTitleInput()).not.toBeInTheDocument()
+    expect(titleButton()).toHaveTextContent('A')
+  })
+
+  it('AC-14.5 while the title is being edited no pointer drag starts from that row: the field, the card, the ⠿ handle', async () => {
+    const user = userEvent.setup()
+    const onDragStart = vi.fn()
+    renderRow(makeTask('A'), onDragStart)
+    await user.click(titleButton())
+    const row = screen.getByRole('listitem')
+    for (const target of [titleInput(), row, button(labels.dragHandle('A')), button(labels.due.button('A'))]) {
+      press(target)
+      moveTo(115) // 15px, three times the distance that starts a drag
+      release()
+    }
+    expect(onDragStart).not.toHaveBeenCalled()
+    expect(titleInput()).toBeInTheDocument()
+
+    // Positive control: once editing is over the very same gesture on the very same card is a drag.
+    await user.keyboard('{Escape}')
+    press(row)
+    moveTo(115)
+    expect(onDragStart).toHaveBeenCalledTimes(1)
+    release()
+    await tick(60) // dnd-kit swallows clicks for 50ms after a pointer drag
+  })
+
+  it('S4-04 dragging by the title (more than 5px) drags the row and opens no field; a press released in place opens it', async () => {
+    const onDragStart = vi.fn()
+    const handlers = renderRow(makeTask('A'), onDragStart)
+
+    press(titleButton())
+    moveTo(103)
+    expect(onDragStart).not.toHaveBeenCalled()
+    moveTo(115)
+    expect(onDragStart).toHaveBeenCalledTimes(1) // the title is still a place to drag the row from
+    release()
+    fireEvent.click(titleButton()) // the click a browser sends after the release: it must not count as "edit"
+    expect(queryTitleInput()).not.toBeInTheDocument()
+    await tick(60)
+
+    press(titleButton())
+    release()
+    fireEvent.click(titleButton()) // no movement: an ordinary click
+    expect(titleInput()).toHaveFocus()
+    expect(onDragStart).toHaveBeenCalledTimes(1)
+    expect(handlers.onRename).not.toHaveBeenCalled()
+  })
+
+  it('S4-05 the field saves at most once: nothing when nothing changed, once after Enter, never after Escape — whatever is clicked next', async () => {
+    const user = userEvent.setup()
+    const { onRename, onMoveDown } = renderRow(makeTask('A'))
+    // opened and left without a change
+    await user.click(titleButton())
+    await user.tab()
+    expect(queryTitleInput()).not.toBeInTheDocument()
+    expect(onRename).not.toHaveBeenCalled()
+    // Enter, then the focus moves on
+    await user.click(titleButton())
+    await user.keyboard('2{Enter}')
+    await user.click(button(labels.moveDown('A')))
+    expect(onRename).toHaveBeenCalledExactlyOnceWith('task-1', 'A2')
+    // Escape, then the focus moves on
+    onRename.mockClear()
+    await user.click(titleButton())
+    await user.keyboard('zzz{Escape}')
+    await user.click(button(labels.moveDown('A')))
+    expect(onRename).not.toHaveBeenCalled()
+    expect(onMoveDown).toHaveBeenCalledTimes(2)
+  })
+
+  it('S4-06 the title is a real button named "แก้ชื่อ: {title}" that carries the visible title and is skipped by Tab; the field has a name', async () => {
+    const user = userEvent.setup()
+    renderRow(makeTask('ซื้อนม'))
+    const title = titleButton('ซื้อนม')
+    expect(title).toBeInstanceOf(HTMLButtonElement)
+    expect(title).toHaveAttribute('type', 'button')
+    expect(title).toHaveAttribute('tabindex', '-1') // PO 2026-11-19: the Tab order of the row stays as P2-10 has it
+    expect(title).toHaveAccessibleName('แก้ชื่อ: ซื้อนม')
+    expect(title.textContent).toBe('ซื้อนม')
+    expect(title).toHaveAccessibleName(expect.stringContaining(title.textContent ?? '')) // what is seen is in the name
+    await user.click(title)
+    expect(titleInput('ซื้อนม')).toHaveAttribute('type', 'text')
+    expect(titleInput('ซื้อนม')).toHaveAccessibleName('ชื่องาน: ซื้อนม')
+  })
+
+  it.each([
+    ['Enter', '{Enter}'],
+    ['Escape', '{Escape}'],
+  ])('S4-07 after %s focus is back on the title button, so the next ⌘Z is outside the field', async (_label, key) => {
+    const user = userEvent.setup()
+    renderRow(makeTask('A'))
+    await user.click(titleButton())
+    await user.keyboard(`x${key}`)
+    expect(titleButton()).toHaveFocus()
+  })
+
+  it('S4-07 leaving the field by clicking another control leaves focus on that control', async () => {
+    const user = userEvent.setup()
+    const { onRename } = renderRow(makeTask('A'))
+    await user.click(titleButton())
+    await user.keyboard('x')
+    await user.click(button(labels.moveDown('A')))
+    expect(onRename).toHaveBeenCalledExactlyOnceWith('task-1', 'Ax')
+    expect(button(labels.moveDown('A'))).toHaveFocus()
+  })
+
+  it('SG-03 no blur inside blur while renaming: the title is plain text on the glass row and the field is a well, never glass or chip', async () => {
+    const user = userEvent.setup()
+    renderRow({ ...makeTask('A'), dueDate: '2026-10-24' }, undefined, { kind: 'later', text: '24 ต.ค.' })
+    const row = screen.getByRole('listitem')
+    expect(row).toHaveClass('glass')
+    expect(titleButton()).not.toHaveClass('glass')
+    expect(titleButton()).not.toHaveClass('chip')
+    // the due-date editor open first, then the title field: both editors at once, still nothing inside the row is glass
+    await user.click(button(labels.due.buttonWithBadge('A', '24 ต.ค.')))
+    await user.click(titleButton())
+    expect(screen.getByLabelText(labels.due.dateInput('A'))).toBeInTheDocument()
+    expect(titleInput()).toHaveClass('well')
+    expect(titleInput()).not.toHaveClass('glass')
+    expect(titleInput()).not.toHaveClass('chip')
+    expect(row.querySelectorAll('.glass')).toHaveLength(0)
+  })
+
+  it('S4-08 the title field and the due-date editor of one row are independent: Escape in the title field closes only that field', async () => {
+    const user = userEvent.setup()
+    const badge: DueBadge = { kind: 'later', text: '24 ต.ค.' }
+    const { onRename, onSetDueDate } = renderRow({ ...makeTask('A'), dueDate: '2026-10-24' }, undefined, badge)
+    const dateInput = () => screen.queryByLabelText<HTMLInputElement>(labels.due.dateInput('A'))
+    await user.click(button(labels.due.buttonWithBadge('A', '24 ต.ค.')))
+    expect(dateInput()).toBeInTheDocument()
+    await user.click(titleButton()) // opening the title field does not close the date editor
+    expect(dateInput()).toBeInTheDocument()
+    await user.keyboard('zzz{Escape}')
+    expect(queryTitleInput()).not.toBeInTheDocument()
+    expect(dateInput()).toBeInTheDocument()
+    expect(dateInput()).toHaveValue('2026-10-24')
+    expect(onRename).not.toHaveBeenCalled()
+    expect(onSetDueDate).not.toHaveBeenCalled()
   })
 })

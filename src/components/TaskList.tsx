@@ -25,6 +25,7 @@ type Props = {
   onDelete: (id: string) => void
   onReorder: (activeId: string, overId: string) => void
   onSetDueDate: (id: string, dueDate: string | null) => void
+  onRename: (id: string, title: string) => void
   focusFallback: () => void
 }
 

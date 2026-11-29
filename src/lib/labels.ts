@@ -13,6 +13,10 @@ export const labels = {
   remove: (title: string) => `ลบงาน: ${title}`,
   uncomplete: (title: string) => `ย้อนกลับ: ${title}`,
   dragHandle: (title: string) => `ลากเพื่อจัดลำดับ: ${title}`,
+  rename: {
+    button: (title: string) => `แก้ชื่อ: ${title}`,
+    input: (title: string) => `ชื่องาน: ${title}`,
+  },
   due: {
     add: 'กำหนดส่ง',
     button: (title: string) => `กำหนดส่ง: ${title}`,
@@ -74,5 +78,6 @@ export const labels = {
     swap: (title: string) => `สลับลำดับ "${title}"`,
     setDue: (title: string) => `ตั้งกำหนดส่ง "${title}"`,
     clearDue: (title: string) => `ลบกำหนดส่ง "${title}"`,
+    rename: (from: string, to: string) => `แก้ชื่อ "${from}" เป็น "${to}"`,
   },
 }

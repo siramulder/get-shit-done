@@ -20,6 +20,7 @@ function renderList(dueBadges: ReadonlyMap<string, DueBadge> = new Map()) {
     onDelete: vi.fn(),
     onReorder: vi.fn(),
     onSetDueDate: vi.fn(),
+    onRename: vi.fn(),
     focusFallback: vi.fn(),
   }
   render(
