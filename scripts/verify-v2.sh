@@ -18,7 +18,9 @@ SLICE_1="AC-6.1 AC-6.2 AC-6.4 AC-7.1 AC-7.2 AC-7.3 AC-7.4 AC-7.5 AC-7.6 AC-8.1 A
 # AC-18.x (US-18 new task on top, PO 2026-11-05) ride on slice 2: the change lives in useTasks and its undo history.
 SLICE_2="AC-9.1 AC-9.2 AC-15.1 AC-15.2 AC-15.3 AC-15.4 AC-15.5 AC-15.7 AC-15.8 AC-15.9 S2-01 S2-02 S2-03 S2-04 S2-05 S2-06 S2-07 S2-08 S2-09 S2-10 S2-11 S2-12 S2-13 S2-14 S2-15 S2-16 S2-17 S2-18 S2-19 S2-20 S2-21 S2-22 AC-18.1 AC-18.2 AC-18.3"
 # AC-12.4 (badge contrast) is measured in the browser (MANUAL_QA M-34), so it has no test id here.
-SLICE_3="AC-6.3 AC-11.1 AC-11.2 AC-11.3 AC-11.4 AC-12.1 AC-12.2 AC-12.3 AC-12.5 AC-12.6 AC-13.1 AC-13.2 S3-01 S3-02 S3-03 S3-04 S3-05 S3-06 S3-07 S3-08 S3-09 S3-10 S3-11 S3-12 S3-13 S3-14 S3-15 S3-16 S3-17"
+# Visual direction G (PO 2026-11-25) adds no slice; its guard tests ride on the slice whose code they pin:
+# SG-01 (no glass inside a glass row, incl. the date editor) on slice 3.
+SLICE_3="AC-6.3 AC-11.1 AC-11.2 AC-11.3 AC-11.4 AC-12.1 AC-12.2 AC-12.3 AC-12.5 AC-12.6 AC-13.1 AC-13.2 S3-01 S3-02 S3-03 S3-04 S3-05 S3-06 S3-07 S3-08 S3-09 S3-10 S3-11 S3-12 S3-13 S3-14 S3-15 S3-16 S3-17 SG-01"
 LATEST_SLICE=3
 
 PRE_COMMIT=0
@@ -271,12 +273,35 @@ report_scan "V2-14" "no hex colours or Tailwind palette colour classes in src/co
   "a hex colour or a Tailwind palette colour was found — use the tokens in src/index.css (CLAUDE.md, Visual Direction)" \
   "$COMPONENTS_AND_APP" '#[0-9a-fA-F]{3,8}\b|\b(?:[a-z-]+:)*(?:bg|text|border|outline|ring|placeholder|from|to|via|fill|stroke|decoration|accent|caret|divide|shadow)-(?:slate|gray|zinc|neutral|stone|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose)-\d{2,3}\b|\b(?:[a-z-]+:)*(?:bg|text|border)-(?:white|black)\b' ''
 
-# Dark only (PO 2026-11-02): no prefers-color-scheme media query and no dark: variants anywhere under src.
+# One theme (visual direction G, light only — PO 2026-11-25): no dark media query, no dark: variant and no
+# dark color-scheme anywhere under src, so a second theme cannot appear by accident.
 V216_FILES="$TMP_DIR/v216-files"
 { cat "$NON_TEST"; find src -type f -name '*.css' | LC_ALL=C sort; } > "$V216_FILES"
-report_scan "V2-16" "no prefers-color-scheme or dark: variant under src — the app is dark only (one token set)" \
-  "a light/dark switch was found — the app is dark only: one token set in src/index.css, no media query, no dark: variants" \
-  "$V216_FILES" 'prefers-color-scheme|(^|[^\w-])dark:' ''
+report_scan "V2-16" "no dark media query, dark: variant or dark color-scheme under src — one theme (G, light)" \
+  "a second (dark) theme was found — the app has one theme: one token set in src/index.css, no dark media query, no dark: variants, no dark color-scheme" \
+  "$V216_FILES" 'prefers-color-scheme\s*:\s*dark|(^|[^\w-])dark:|color-scheme\s*:\s*dark' ''
+
+# The solid fallback of visual direction G is required: when the user asks for less transparency, or the browser
+# cannot blur, glass turns solid and the decorative light disappears.
+V219="$(node -e '
+  const fs = require("fs");
+  try {
+    const css = fs.readFileSync("src/index.css", "utf8");
+    const missing = [];
+    if (!/@media\s*\(\s*prefers-reduced-transparency\s*:\s*reduce\s*\)/.test(css)) missing.push("@media (prefers-reduced-transparency: reduce)");
+    if (!/@supports\s+not\s*\([^{]*backdrop-filter/.test(css)) missing.push("@supports not (backdrop-filter …)");
+    if (missing.length) { console.log("src/index.css: missing " + missing.join(" and ")); process.exit(1); }
+    process.exit(0);
+  } catch (error) {
+    console.log(String(error));
+    process.exit(2);
+  }
+' 2>&1)"
+case $? in
+  0) pass "V2-19" "src/index.css has both solid fallbacks: prefers-reduced-transparency and @supports not (backdrop-filter)" ;;
+  1) fail "V2-19" "a required solid fallback of the glass theme is missing"; printf '%s\n' "$V219" | evidence ;;
+  *) fail "V2-19" "the check could not run"; printf '%s\n' "$V219" | evidence ;;
+esac
 
 # The undo/redo shortcut listener is the one allowed global listener: only in src/App.tsx, only 'keydown',
 # and that file must not handle Escape (review mode owns Escape on its own element).
@@ -384,9 +409,9 @@ else
   { grep -iE 'error' "$LOG" || tail -n 15 "$LOG"; } | evidence
 fi
 
-# Dark only (PO 2026-11-02): what ships must carry no light/dark switch either. Tailwind v4 scans every file in the
+# One theme (G, light only): what ships must carry no dark theme either. Tailwind v4 scans every file in the
 # repo for class candidates, so a dark-variant class string written anywhere (docs, scripts, comments) becomes a
-# utility wrapped in a prefers-color-scheme media query. V2-16 looks under src; this looks at the built stylesheet.
+# utility wrapped in a dark media query. V2-16 looks under src; this looks at the built stylesheet.
 BUILT_CSS=$(find dist/assets -type f -name '*.css' 2>/dev/null | LC_ALL=C sort)
 if [ -z "$BUILT_CSS" ]; then
   fail "V2-17" "no dist/assets/*.css to inspect (the build produced no stylesheet)"
@@ -394,13 +419,13 @@ else
   V217_HITS="$TMP_DIR/v217-hits"
   : > "$V217_HITS"
   for f in $BUILT_CSS; do
-    grep -oE 'prefers-color-scheme[^)]*\)|\.dark\\:[A-Za-z0-9_\\/.%-]*' "$f" | sed 's/\\//g' | sed "s|^|$f: |" >> "$V217_HITS" || true
+    grep -oE 'prefers-color-scheme: *dark[^)]*\)|\.dark\\:[A-Za-z0-9_\\/.%-]*|color-scheme: *dark' "$f" | sed 's/\\//g' | sed "s|^|$f: |" >> "$V217_HITS" || true
   done
   if [ -s "$V217_HITS" ]; then
-    fail "V2-17" "the built CSS contains a light/dark switch — a dark: class string somewhere in the repo (docs, scripts, comments) was picked up by Tailwind's source scan"
+    fail "V2-17" "the built CSS contains a dark theme — a dark media query, a dark color-scheme, or a dark: class string somewhere in the repo (docs, scripts, comments) picked up by Tailwind's source scan"
     sort -u "$V217_HITS" | evidence
   else
-    pass "V2-17" "built CSS (dist/assets/*.css) has no prefers-color-scheme or dark: utility — what ships is dark only"
+    pass "V2-17" "built CSS (dist/assets/*.css) has no dark media query, dark color-scheme or dark: utility — what ships has one theme"
   fi
 fi
 
