@@ -22,14 +22,15 @@ type Props = {
 }
 
 const focusRing = 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink'
-const iconButton = `inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-md text-lg text-ink hover:bg-ink/10 ${focusRing} disabled:cursor-not-allowed disabled:text-disabled disabled:hover:bg-transparent`
-const controlButton = `${iconButton} cursor-pointer`
+const iconButton = `inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-lg ${focusRing}`
+// ↑ ↓ ✓ ✕ sit inside the glass row: chips, never glass (no blur inside blur). Disabled = no fill, no edge.
+const controlButton = `${iconButton} chip cursor-pointer text-ink disabled:cursor-not-allowed disabled:text-disabled`
 // Text buttons of the due date: small type. The editor's buttons keep the app's 40px-high target; the due-date
 // button under the title is the one exception at 28px (PO 2026-11-15: desktop use, above the 24px minimum of
 // WCAG 2.5.8), which keeps a one-line row at about 66px.
-const textButtonBase = `inline-flex cursor-pointer items-center rounded-md text-sm font-semibold hover:bg-ink/10 ${focusRing}`
+const textButtonBase = `inline-flex cursor-pointer items-center text-sm font-semibold ${focusRing}`
 const textButton = `${textButtonBase} min-h-10`
-const dueButton = `${textButtonBase} min-h-7`
+const dueButton = `${textButtonBase} min-h-7 rounded-[14px]`
 
 // What the browser reports while a date is still being typed, which is not a date the user chose:
 // '' while a part (day / month / year) is empty, and a year below 1000 while the year is typed digit by digit
@@ -90,7 +91,7 @@ export function TaskItem({
       ref={setNodeRef}
       {...listeners}
       style={{ transform: CSS.Transform.toString(transform), transition }}
-      className={`flex cursor-grab flex-wrap items-center gap-1 rounded-xl border-2 border-line bg-surface p-1 active:cursor-grabbing ${
+      className={`glass flex cursor-grab flex-wrap items-center gap-1 rounded-[18px] p-1.5 active:cursor-grabbing ${
         isDragging ? 'relative z-10 outline-2 outline-ink' : ''
       }`}
     >
@@ -99,7 +100,7 @@ export function TaskItem({
         ref={setActivatorNodeRef}
         {...attributes}
         aria-label={labels.dragHandle(task.title)}
-        className={`${iconButton} cursor-grab touch-none text-muted active:cursor-grabbing`}
+        className={`${iconButton} cursor-grab touch-none text-muted hover:bg-ink/10 active:cursor-grabbing`}
       >
         <span aria-hidden="true">⠿</span>
       </button>
@@ -113,10 +114,10 @@ export function TaskItem({
             dueBadge ? labels.due.buttonWithBadge(task.title, dueBadge.text) : labels.due.button(task.title)
           }
           onClick={() => setEditingDue((open) => !open)}
-          className={`${dueButton} -ml-1 max-w-full gap-1 px-1 text-left ${dueBadge ? '' : 'text-muted'}`}
+          className={`${dueButton} max-w-full gap-1 text-left ${dueBadge ? '-ml-1 px-1 hover:bg-ink/10' : 'well px-2 text-muted'}`}
         >
           {dueBadge ? (
-            <DueBadgeLabel badge={dueBadge} tone="list" />
+            <DueBadgeLabel badge={dueBadge} />
           ) : (
             <>
               <span aria-hidden="true">+</span>
@@ -172,7 +173,7 @@ export function TaskItem({
         <div
           data-no-drag=""
           onKeyDown={handleEditorKeyDown}
-          className="flex basis-full cursor-auto flex-wrap items-center gap-2 pb-1 pl-12 pr-1"
+          className="well mb-1 ml-11 mr-1 flex basis-full cursor-auto flex-wrap items-center gap-2 rounded-2xl p-2"
         >
           <input
             ref={dateRef}
@@ -183,7 +184,7 @@ export function TaskItem({
               // A half-typed date changes nothing. Removing the due date is the button's job only.
               if (!isStillBeingTyped(event.target.value)) onSetDueDate(task.id, event.target.value)
             }}
-            className={`h-10 rounded-md border-2 border-line bg-surface px-2 text-ink ${focusRing}`}
+            className={`well h-10 rounded-xl px-2 text-ink ${focusRing}`}
           />
           {task.dueDate !== undefined && (
             <button
@@ -192,12 +193,12 @@ export function TaskItem({
                 onSetDueDate(task.id, null)
                 closeDueEditor()
               }}
-              className={`${textButton} px-2 text-ink underline`}
+              className={`${textButton} rounded-md px-2 text-ink underline hover:bg-ink/10`}
             >
               {labels.due.clear}
             </button>
           )}
-          <button type="button" onClick={closeDueEditor} className={`${textButton} border-2 border-ink px-3 text-ink`}>
+          <button type="button" onClick={closeDueEditor} className={`${textButton} rounded-full bg-ink px-3 text-on-ink`}>
             {labels.due.done}
           </button>
         </div>

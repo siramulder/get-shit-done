@@ -25,7 +25,7 @@ type Props = {
 
 // One class for both cards, so colour can never favour an answer.
 const cardClass =
-  'relative flex min-h-28 flex-1 flex-col items-start justify-center gap-1 rounded-[20px] border-[2.5px] border-ink bg-neon px-5 py-4 text-left text-on-neon focus-visible:outline-4 focus-visible:outline-offset-[3px] focus-visible:outline-ink'
+  'glass relative flex min-h-28 flex-1 flex-col items-start justify-center gap-1 rounded-[26px] px-5 py-4 text-left text-ink focus-visible:outline-[2.5px] focus-visible:outline-offset-4 focus-visible:outline-ink'
 const pillButton = 'h-11 rounded-full px-5 font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink'
 
 // While an answer is held the pair stays on screen, the chosen card is marked and the other one dims.
@@ -148,11 +148,11 @@ export function ReviewMode({
       ref={rootRef}
       tabIndex={-1}
       onKeyDown={handleKeyDown}
-      className="flex min-h-screen flex-col bg-paper text-ink outline-none"
+      className="relative flex min-h-screen flex-col overflow-x-clip bg-page text-ink outline-none"
     >
-      <header className="border-b-2 border-header-line bg-header">
+      <header className="glass relative">
         <div className="mx-auto flex w-full max-w-xl items-center justify-between gap-3 px-4 py-5">
-          <h1 className="text-[30px] font-bold leading-tight text-neon">{labels.appTitle}</h1>
+          <h1 className="text-[30px] font-bold leading-tight text-ink">{labels.appTitle}</h1>
           <UndoControls
             canUndo={canUndo}
             canRedo={false}
@@ -174,7 +174,14 @@ export function ReviewMode({
             <h2 id={headingId} className="text-left text-[26px] font-bold leading-snug">
               {labels.review.question}
             </h2>
-            <div className="flex flex-1 flex-col gap-3">
+            <div className="relative flex flex-1 flex-col gap-3">
+              {/* The light sits on the line between the two cards, mirrored top/bottom, so neither card
+                  picks up more colour than the other (colour never favours an answer). */}
+              <div aria-hidden="true" className="pointer-events-none absolute inset-0">
+                <div className="blob absolute -left-12 top-1/2 h-64 w-64 -translate-y-1/2 rounded-full bg-blob-peach opacity-70 blur-[60px]" />
+                <div className="blob absolute left-1/2 top-1/2 h-64 w-64 -translate-x-1/2 -translate-y-1/2 rounded-full bg-blob-lavender opacity-70 blur-[60px]" />
+                <div className="blob absolute -right-12 top-1/2 h-64 w-64 -translate-y-1/2 rounded-full bg-blob-mint opacity-70 blur-[60px]" />
+              </div>
               {(['upper', 'lower'] as const).map((position) => {
                 const chosen = held?.choice === position
                 const dimmed = held !== null && !chosen
@@ -203,7 +210,7 @@ export function ReviewMode({
                   <span className="w-full break-words text-[30px] font-bold leading-tight">
                     {titleOf(id)}
                   </span>
-                  {badge && <DueBadgeLabel badge={badge} tone="card" />}
+                  {badge && <DueBadgeLabel badge={badge} />}
                 </button>
                 )
               })}
@@ -214,7 +221,7 @@ export function ReviewMode({
                   type="button"
                   aria-disabled={held !== null ? 'true' : undefined}
                   onClick={() => choose('skip')}
-                  className={`${pillButton} border-2 border-ink bg-header text-neon ${held === null ? 'cursor-pointer' : 'cursor-default'}`}
+                  className={`${pillButton} glass text-ink ${held === null ? 'cursor-pointer' : 'cursor-default'}`}
                 >
                   {labels.review.skip}
                 </button>
@@ -222,7 +229,7 @@ export function ReviewMode({
                   {labels.review.close}
                 </button>
               </div>
-              <p className="font-semibold text-muted">
+              <p className="well rounded-full px-3 py-1 font-semibold text-muted">
                 {labels.review.counter(questionNumber(shown), totalQuestions(shown))}
               </p>
             </div>
@@ -238,7 +245,7 @@ export function ReviewMode({
                 ref={againRef}
                 type="button"
                 onClick={onRestart}
-                className={`${pillButton} cursor-pointer border-2 border-ink bg-neon text-on-neon`}
+                className={`${pillButton} cursor-pointer bg-primary text-on-primary`}
               >
                 {labels.review.again}
               </button>

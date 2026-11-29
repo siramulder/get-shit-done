@@ -10,8 +10,9 @@ type Props = {
   focusFallback: () => void
 }
 
+// ↩ ✕ sit inside a well row: chips (no blur), never glass.
 const iconButton =
-  'inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-md text-lg text-ink hover:bg-ink/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink'
+  'chip inline-flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-full text-lg text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink'
 
 export function DoneSection({ tasks, onUncomplete, onDelete, focusFallback }: Props) {
   const headingId = useId()
@@ -26,7 +27,7 @@ export function DoneSection({ tasks, onUncomplete, onDelete, focusFallback }: Pr
         {tasks.map((task) => (
           <li
             key={task.id}
-            className="flex items-center gap-1 rounded-xl border-2 border-line bg-surface p-1"
+            className="well flex items-center gap-1 rounded-[18px] p-1.5"
           >
             <span className="min-w-0 flex-1 break-words px-2 text-muted line-through">
               {task.title}

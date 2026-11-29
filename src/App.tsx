@@ -185,11 +185,17 @@ function App() {
   const canReview = todoTasks.length >= 2
 
   return (
-    <div className="min-h-screen bg-paper text-ink">
-      <header className="border-b-2 border-header-line bg-header">
+    <div className="relative min-h-screen overflow-x-clip bg-page text-ink">
+      {/* Decorative light behind the glass: no meaning, never focused, hidden by the solid fallback. */}
+      <div aria-hidden="true" className="pointer-events-none absolute inset-0">
+        <div className="blob absolute -left-24 -top-16 h-80 w-80 rounded-full bg-blob-peach opacity-70 blur-[60px]" />
+        <div className="blob absolute -right-24 top-1/3 h-80 w-80 rounded-full bg-blob-lavender opacity-70 blur-[60px]" />
+        <div className="blob absolute -left-16 bottom-0 h-80 w-80 rounded-full bg-blob-mint opacity-70 blur-[60px]" />
+      </div>
+      <header className="glass relative">
         <div className="mx-auto w-full max-w-xl px-4 py-5">
           <div className="flex items-center justify-between gap-3">
-            <h1 className="text-[30px] font-bold leading-tight text-neon">{labels.appTitle}</h1>
+            <h1 className="text-[30px] font-bold leading-tight text-ink">{labels.appTitle}</h1>
             {!newerVersion && (
               <UndoControls
                 canUndo={canUndo}
@@ -206,7 +212,7 @@ function App() {
           </div>
         </div>
       </header>
-      <main className="mx-auto w-full max-w-xl px-4 py-6 sm:py-8">
+      <main className="relative mx-auto w-full max-w-xl px-4 py-6 sm:py-8">
         <section aria-labelledby={todoHeadingId}>
           <div className="flex items-center justify-between gap-3">
             <h2 id={todoHeadingId} className="text-lg font-semibold">
@@ -220,7 +226,7 @@ function App() {
                   onClick={openReview}
                   disabled={!canReview}
                   aria-describedby={canReview ? undefined : needTwoId}
-                  className="h-10 shrink-0 cursor-pointer rounded-full border-2 border-ink bg-neon px-4 font-semibold text-on-neon focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink disabled:cursor-not-allowed disabled:opacity-60"
+                  className="h-10 shrink-0 cursor-pointer rounded-full bg-primary px-4 font-semibold text-on-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink disabled:cursor-not-allowed disabled:opacity-60"
                 >
                   {labels.review.button}
                 </button>
@@ -231,7 +237,7 @@ function App() {
             )}
           </div>
           {newerVersion ? (
-            <p role="status" className="mt-3 rounded-xl border-2 border-ink bg-surface px-4 py-3 text-ink">
+            <p role="status" className="well mt-3 rounded-2xl px-4 py-3 text-ink">
               {labels.newerVersion}
             </p>
           ) : todoTasks.length === 0 ? (

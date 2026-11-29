@@ -11,11 +11,11 @@ type Props = {
   redoLabel: string | null
 }
 
-// Secondary buttons on the black header bar: neon text and border on a transparent fill
-// (CLAUDE.md, Visual Direction), muted when disabled. Names stay fixed; the action goes into
+// Secondary buttons inside the glass header bar: chips (no blur inside blur, CLAUDE.md Visual Direction),
+// ink text, the disabled colour with no fill when disabled. Names stay fixed; the action goes into
 // title + aria-describedby.
 const buttonClass =
-  'h-10 cursor-pointer rounded-full border-2 border-neon bg-transparent px-4 font-semibold text-neon focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neon disabled:cursor-not-allowed disabled:border-muted disabled:text-muted'
+  'chip h-10 cursor-pointer rounded-full px-4 font-semibold text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink disabled:cursor-not-allowed disabled:text-disabled'
 
 export function UndoControls({ canUndo, canRedo, onUndo, onRedo, undoLabel, redoLabel }: Props) {
   const undoId = useId()

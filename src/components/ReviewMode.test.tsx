@@ -1,6 +1,7 @@
 import { act, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { ReviewMode } from './ReviewMode'
+import { DueBadgeLabel } from './DueBadgeLabel'
 import { labels } from '../lib/labels'
 import { ANSWER_HOLD_MS, answer, startReview } from '../lib/review'
 import type { DueBadge, Task } from '../types/task'
@@ -44,12 +45,12 @@ describe('ReviewMode', () => {
     const user = setupUser()
     const { rerenderWith } = renderMode()
     expect(card('upper').className).toBe(card('lower').className)
-    expect(card('upper')).toHaveClass('bg-neon', 'text-on-neon')
+    expect(card('upper')).toHaveClass('glass', 'text-ink')
     await user.click(card('upper'))
     rerenderWith(answer(startReview(tasks.map((t) => t.id))!, 'upper').state)
     settle()
     expect(card('upper').className).toBe(card('lower').className)
-    expect(card('upper')).toHaveClass('bg-neon', 'text-on-neon')
+    expect(card('upper')).toHaveClass('glass', 'text-ink')
     expect(card('upper')).not.toHaveClass('opacity-50')
   })
 
@@ -264,7 +265,7 @@ describe('due-date badges on the cards (slice 3)', () => {
     expect(card('lower')).toHaveAccessibleName('งาน D')
     expect(card('lower')).not.toHaveAttribute('aria-label')
     expect(card('lower').textContent).not.toMatch(/เลยกำหนด|วันนี้|พรุ่งนี้/)
-    expect(card('lower').querySelector('.bg-hot')).toBeNull()
+    expect(card('lower').querySelector('.bg-time')).toBeNull()
     expect(liveText()).toBe(labels.review.announcePair('งาน C, เลยกำหนด 2 วัน', 'งาน D', 1, 3))
   })
 
@@ -272,8 +273,8 @@ describe('due-date badges on the cards (slice 3)', () => {
     renderMode(undefined, noUndo, new Map([['C', overdue]]))
     expect(within(card('upper')).getByText(overdue.text)).toBeInTheDocument()
     expect(card('upper').className).toBe(card('lower').className)
-    expect(card('upper')).toHaveClass('bg-neon', 'text-on-neon')
-    expect(card('lower')).toHaveClass('bg-neon', 'text-on-neon')
+    expect(card('upper')).toHaveClass('glass', 'text-ink')
+    expect(card('lower')).toHaveClass('glass', 'text-ink')
   })
 
   it('AC-6.3 after an answer-undo the restored pair is announced with its badges too', () => {
@@ -288,24 +289,25 @@ describe('due-date badges on the cards (slice 3)', () => {
     ['today', today],
     ['tomorrow', tomorrow],
     ['later', later],
-  ])('S3-11 a %s badge on a neon card never uses muted text', (_kind, badge) => {
+  ])('S3-11 a %s badge on a card is exactly the badge of the list: same classes, dot included', (_kind, badge) => {
+    // The list row renders <DueBadgeLabel badge={…} /> (TaskItem); G: the cards use the very same badge.
+    const { container: listBadge } = render(<DueBadgeLabel badge={badge} />)
+    const listSpan = listBadge.firstElementChild as HTMLElement
     renderMode(undefined, noUndo, new Map([['C', badge], ['D', badge]]))
     for (const position of ['upper', 'lower'] as const) {
       const shown = within(card(position)).getByText(badge.text)
-      expect(card(position).querySelectorAll('.text-muted')).toHaveLength(0)
-      expect(shown).not.toHaveClass('text-muted')
-      expect(shown).not.toHaveClass('text-ink') // ink is near-white: unreadable on neon
-      expect(shown).toHaveClass('text-on-neon')
+      expect(shown.className).toBe(listSpan.className)
+      expect(shown.querySelector('[aria-hidden="true"]')?.className).toBe(listSpan.querySelector('[aria-hidden="true"]')?.className)
     }
   })
 
-  it('S3-11 on a card the overdue badge keeps its hot fill; the "วันนี้" dot is on-neon, not hot', () => {
+  it('S3-11 on a card the overdue badge keeps its time fill and the "วันนี้" dot is time, as in the list', () => {
     renderMode(undefined, noUndo, new Map([['C', overdue], ['D', today]]))
     const late = within(card('upper')).getByText(overdue.text)
-    expect(late).toHaveClass('bg-hot', 'text-on-neon', 'rounded-[6px]')
+    expect(late).toHaveClass('bg-time', 'text-on-time', 'rounded-[14px]')
     const now = within(card('lower')).getByText(today.text)
     const dot = now.querySelector('[aria-hidden="true"]')
-    expect(dot).toHaveClass('bg-on-neon')
-    expect(card('lower').querySelector('.bg-hot')).toBeNull()
+    expect(dot).toHaveClass('bg-time')
+    expect(now).toHaveClass('text-ink')
   })
 })

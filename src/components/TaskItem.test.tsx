@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { DndContext, KeyboardSensor, useSensor, useSensors, type DragStartEvent } from '@dnd-kit/core'
 import { SortableContext, sortableKeyboardCoordinates } from '@dnd-kit/sortable'
@@ -99,6 +99,23 @@ describe('TaskItem', () => {
     ]) {
       expect(button(name)).toHaveAttribute('aria-label', name)
     }
+  })
+
+  it('SG-01 no blur inside blur: the row is the glass surface, the buttons inside it are chips or solid fills, never glass', async () => {
+    const user = userEvent.setup()
+    renderItem({ ...makeTask('A'), dueDate: '2026-10-24' }, MIDDLE, undefined, { kind: 'later', text: '24 ต.ค.' })
+    expect(screen.getByRole('listitem')).toHaveClass('glass')
+    await user.click(button(labels.due.buttonWithBadge('A', '24 ต.ค.'))) // opens the editor: its buttons count too
+    const inside = within(screen.getByRole('listitem')).getAllByRole('button')
+    expect(inside.length).toBeGreaterThanOrEqual(8)
+    for (const b of inside) expect(b).not.toHaveClass('glass')
+    for (const name of [labels.moveUp('A'), labels.moveDown('A'), labels.complete('A'), labels.remove('A')]) {
+      expect(button(name)).toHaveClass('chip')
+    }
+    // "เสร็จ" of the date editor sits on a well: a solid ink fill with on-ink text (PO 2026-11-29), still no glass
+    expect(button(labels.due.done)).toHaveClass('bg-ink', 'text-on-ink')
+    expect(button(labels.due.done)).not.toHaveClass('chip')
+    expect(screen.getByRole('listitem').querySelectorAll('.glass')).toHaveLength(0)
   })
 
   it('P2-10 every control is a real <button> reachable with Tab, in row order', async () => {
@@ -253,35 +270,35 @@ describe('due date in a row (slice 3)', () => {
     expect(dueButton).toHaveFocus()
   })
 
-  it('AC-12.1 the overdue badge in the list is a hot fill with on-neon text and a 6px radius', () => {
+  it('AC-12.1 the overdue badge in the list is a time fill with on-time text, shaped as a pill', () => {
     renderItem(withDue('2026-10-15'), MIDDLE, undefined, overdue)
     const badge = screen.getByText(overdue.text)
-    expect(badge).toHaveClass('bg-hot', 'text-on-neon', 'rounded-[6px]')
+    expect(badge).toHaveClass('bg-time', 'text-on-time', 'rounded-[14px]')
   })
 
-  it('AC-12.2 the "วันนี้" badge in the list is ink text behind a decorative hot dot; "พรุ่งนี้" is muted text', () => {
+  it('AC-12.2 the "วันนี้" badge in the list is ink text behind a decorative time dot; "พรุ่งนี้" is muted text', () => {
     renderItem(withDue('2026-10-17'), MIDDLE, undefined, today)
     const badge = screen.getByText(today.text)
     expect(badge).toHaveClass('text-ink')
-    expect(badge).not.toHaveClass('bg-hot')
+    expect(badge).not.toHaveClass('bg-time')
     const dot = badge.querySelector('[aria-hidden="true"]')
-    expect(dot).toHaveClass('bg-hot')
+    expect(dot).toHaveClass('bg-time')
     expect(dot).toHaveTextContent('')
     cleanup()
 
     renderItem(withDue('2026-10-18'), MIDDLE, undefined, tomorrow)
     const next = screen.getByText(tomorrow.text)
     expect(next).toHaveClass('text-muted')
-    expect(next.querySelector('.bg-hot')).toBeNull()
-    expect(next).not.toHaveClass('bg-hot')
+    expect(next.querySelector('.bg-time')).toBeNull()
+    expect(next).not.toHaveClass('bg-time')
   })
 
   it('AC-12.3 a later date in the list is muted text with no fill and no dot', () => {
     renderItem(withDue('2026-10-24'), MIDDLE, undefined, later)
     const badge = screen.getByText(later.text)
     expect(badge).toHaveClass('text-muted')
-    expect(badge).not.toHaveClass('bg-hot')
-    expect(badge.querySelector('.bg-hot')).toBeNull()
+    expect(badge).not.toHaveClass('bg-time')
+    expect(badge.querySelector('.bg-time')).toBeNull()
   })
 
   it('S3-08 pointerdown on the due-date button, the date field or anywhere inside the editor never starts a drag', async () => {

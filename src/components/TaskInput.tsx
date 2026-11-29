@@ -32,12 +32,12 @@ export function TaskInput({ onAdd, inputRef: externalRef, disabled = false }: Pr
         placeholder={labels.inputLabel}
         autoComplete="off"
         disabled={disabled}
-        className="h-11 min-w-0 flex-1 rounded-xl border-2 border-line bg-surface px-3 text-base font-medium text-ink placeholder:text-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neon disabled:cursor-not-allowed disabled:opacity-60"
+        className="well h-11 min-w-0 flex-1 rounded-2xl px-3 text-base font-medium text-ink placeholder:text-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink disabled:cursor-not-allowed disabled:opacity-60"
       />
       <button
         type="submit"
         disabled={disabled}
-        className="h-11 shrink-0 rounded-xl border-2 border-ink bg-neon px-4 font-semibold text-on-neon focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neon disabled:cursor-not-allowed disabled:opacity-60"
+        className="h-11 shrink-0 rounded-2xl bg-primary px-4 font-semibold text-on-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink disabled:cursor-not-allowed disabled:opacity-60"
       >
         {labels.addButton}
       </button>
