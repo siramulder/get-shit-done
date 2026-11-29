@@ -21,7 +21,9 @@ SLICE_2="AC-9.1 AC-9.2 AC-15.1 AC-15.2 AC-15.3 AC-15.4 AC-15.5 AC-15.7 AC-15.8 A
 # Visual direction G (PO 2026-11-25) adds no slice; its guard tests ride on the slice whose code they pin:
 # SG-01 (no glass inside a glass row, incl. the date editor) on slice 3, SG-02 (equal review cards) on slice 1.
 SLICE_3="AC-6.3 AC-11.1 AC-11.2 AC-11.3 AC-11.4 AC-12.1 AC-12.2 AC-12.3 AC-12.5 AC-12.6 AC-13.1 AC-13.2 S3-01 S3-02 S3-03 S3-04 S3-05 S3-06 S3-07 S3-08 S3-09 S3-10 S3-11 S3-12 S3-13 S3-14 S3-15 S3-16 S3-17 SG-01"
-LATEST_SLICE=3
+# Slice 4 (US-14 rename in place). SG-03 (no glass inside the row while renaming) is the G guard test of this code.
+SLICE_4="AC-14.1 AC-14.2 AC-14.3 AC-14.4 AC-14.5 AC-14.6 AC-14.7 S4-01 S4-02 S4-03 S4-04 S4-05 S4-06 S4-07 S4-08 S4-09 S4-10 SG-03"
+LATEST_SLICE=4
 
 PRE_COMMIT=0
 SLICE=""

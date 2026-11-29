@@ -121,6 +121,7 @@ mutate_x() { rename_id 'AC-12.5' 'AC-12.X'; }
 mutate_y() { append_line src/components/EmptyState.tsx "import { dueBadge } from '../lib/deadline'
 export const selftestBadge = dueBadge"; }
 mutate_z() { replace_text src/index.css 'prefers-reduced-transparency: reduce' 'min-width: 1px'; }
+mutate_aa() { rename_id 'AC-14.3' 'AC-14.X'; }
 
 # run_case <letter> <expected-id> <description> <mutation> [<text the evidence lines (not the FAIL headline) must contain>]
 run_case() {
@@ -174,6 +175,7 @@ run_case w "V2-18" "เรียก new Date( ใน TaskItem.tsx"              
 run_case x "V2-07" "เปลี่ยนชื่อเทสต์ให้ AC-12.5 หายไป"                 mutate_x "AC-12.5"
 run_case y "V2-18" "import lib/deadline ใน component"                  mutate_y "lib/deadline"
 run_case z "V2-19" "ลบทางสำรอง prefers-reduced-transparency ออกจาก index.css" mutate_z "src/index.css"
+run_case aa "V2-07" "เปลี่ยนชื่อเทสต์ให้ AC-14.3 หายไป"                  mutate_aa "AC-14.3"
 
 echo
 echo "== 3. Results =="
