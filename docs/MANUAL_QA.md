@@ -10,7 +10,7 @@
 ผลของ Claude ตรวจเมื่อ 2026-10-11 ที่ commit `4d41fd5` (ก่อนแก้) และ `811583e` (หลังแก้ M-11 กับ focus) ภาพหน้าจอของแต่ละข้อส่งให้ PO แยกไว้แล้ว
 M-15 และ M-16 (v2 slice 0) ตรวจเมื่อ 2026-10-19 ที่โค้ดของ commit `feat(v2): schema v2 store with MVP1 migration and dueDate validation` บน dev server ใน browser pane
 
-**หน้าตาปัจจุบัน = visual direction G** (กระจกฝ้าบนพื้นสว่าง ธีมเดียว ตั้งแต่ 2026-11-28 บน branch `style-glass`): ข้อที่พูดถึง R, neon, dark หรือ light/dark ด้านล่าง (ตาราง contrast R, M-14, M-15, M-20, M-22, M-23, M-29, M-34) เป็นผลบันทึกในอดีต ค่าปัจจุบันดูหัวข้อ "Visual direction G" (M-40–M-45) · **ทุกครั้งที่เปลี่ยนสีแสง, opacity, alpha ของกระจก หรือ blur ต้องวัด M-40 ใหม่** และทุกครั้งที่แก้ `src/index.css` ต้องตรวจ M-41
+**หน้าตาปัจจุบัน = visual direction G** (กระจกฝ้าบนพื้นสว่าง ธีมเดียว ตรวจ 2026-11-28/29 · deploy 2026-11-29): ข้อที่พูดถึง R, neon, dark หรือ light/dark ด้านล่าง (ตาราง contrast R, M-14, M-15, M-20, M-22, M-23, M-29, M-34) เป็นผลบันทึกในอดีต ค่าปัจจุบันดูหัวข้อ "Visual direction G" (M-40–M-45) · **ทุกครั้งที่เปลี่ยนสีแสง, opacity, alpha ของกระจก หรือ blur ต้องวัด M-40 ใหม่** และทุกครั้งที่แก้ `src/index.css` ต้องตรวจ M-41
 
 **ทุกครั้งที่แก้ส่วนลากวาง** (`TaskItem`, `TaskList`, `cardPointerSensor`, `listCollisionDetection`, `handleDragEnd`) ต้องตรวจ M-01, M-02, M-03, M-11 ใหม่
 

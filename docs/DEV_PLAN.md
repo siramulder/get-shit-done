@@ -1,6 +1,6 @@
 # DEV_PLAN — Task Priority App
 
-อัปเดต: 2026-11-29 · **Visual direction G (กระจกฝ้าบนพื้นสว่างพาสเทล) อยู่บน branch `style-glass` ยังไม่ merge ไม่ push** (ดูสรุปด้านล่าง) · สถานะ: MVP1 เสร็จแล้ว · v2 slice 0–3 (+ visual direction R, hold กันกดซ้ำ, dark mode only, US-18) deploy แล้ว · **v2 slice 3 (กำหนดส่ง) deploy แล้ว 2026-11-24** (`3fc7136`) · **PO ตัด G2 (2026-11-07)** · ถัดไป slice 4 (แก้ชื่อ inline) — งานค้างอยู่ที่ branch `slice-4` (`00c2c39` wip) ยังไม่ merge และไม่ push
+อัปเดต: 2026-11-29 · **Visual direction G (กระจกฝ้าบนพื้นสว่างพาสเทล) deploy แล้ว 2026-11-29** (`d733f31`, ดูสรุปด้านล่าง) · สถานะ: MVP1 เสร็จแล้ว · v2 slice 0–3 (+ visual direction R, hold กันกดซ้ำ, dark mode only ที่ถูกแทนด้วย G, US-18) deploy แล้ว · **v2 slice 3 (กำหนดส่ง) deploy แล้ว 2026-11-24** (`3fc7136`) · **PO ตัด G2 (2026-11-07)** · ถัดไป slice 4 (แก้ชื่อ inline) — งานค้างอยู่ที่ branch `slice-4` (`00c2c39` wip) ยังไม่ merge และไม่ push
 
 เอกสารที่เกี่ยวข้อง: `docs/PRD.md` (MVP1), `docs/PRD-v2.md` (v2), `docs/MANUAL_QA.md`, `CLAUDE.md`
 
@@ -13,7 +13,7 @@
 | MVP1 Phase 0–3 | เสร็จ เทสต์อัตโนมัติผ่านทั้งหมด |
 | MANUAL_QA ของ MVP1 | รอ PO กรอกคอลัมน์ "ผลที่ PO ตรวจ" · M-05 (โทรศัพท์) และ M-09 (VoiceOver) ตัดออกแล้ว |
 | Deploy | GitHub Pages ผ่าน `.github/workflows/deploy.yml` ทุกครั้งที่ push `main` → https://siramulder.github.io/get-shit-done/ · **v2 slice 0 deploy แล้ว 2026-10-20** ที่ `c68af21` (workflow run 39388328699 สำเร็จ, bundle `index-qZ_3JNzS.js` ตรงกับ build ของ HEAD, ตรวจข้อความ newerVersion บนเว็บจริงแล้ว) · **visual direction R + slice 1 deploy แล้ว 2026-10-25** ที่ `0ee347a` (workflow run 40198547633 สำเร็จ, bundle `index-B2xILS-S.js` ตรงกับ build ของ HEAD) · **hold กันกดซ้ำ deploy แล้ว 2026-10-27** ที่ `7772f56` (workflow run 40530989649 สำเร็จ, bundle `index-Daf1G1xb.js` ตรงกับ build ของ HEAD) · **v2 slice 2 deploy แล้ว 2026-10-29** ที่ `96dd70c` (workflow run 40863667881 สำเร็จ, bundle `index-Bck1mbg2.js` ตรงกับ build ของ HEAD, ตรวจปุ่มเลิกทำ/ทำซ้ำในแถบหัวและ ⌘Z บนเว็บจริงแล้ว) · **v2 slice 3 (กำหนดส่ง) deploy แล้ว 2026-11-24** ที่ `3fc7136` (workflow run 45382445281 สำเร็จ, bundle `index-CcjQOurq.js` / `index-JsrrKSdO.css` ตรงกับ build ของ HEAD, บนเว็บจริงเพิ่ม 2 งานและตั้งวันส่งวันนี้ได้ป้าย "วันนี้" console ไม่มี error แล้วล้าง localStorage ของ pane) · MVP1 ตัวสุดท้าย = tag `v1.0-mvp1` (`19ccfad`) |
-| Visual direction G | กระจกฝ้าบนพื้นสว่างพาสเทล ธีมเดียว (PO 2026-11-25 กลับคำ dark only) · commit บน `style-glass`: `95c639d` docs, `17a4440` style, `cc6e26b` chore, `c9c987b` fix (การ์ดสูงเท่ากัน) · **ยังไม่ merge ไม่ push ไม่ deploy** · รอ PO: M-41 เปิด "ลดความโปร่งใส" จริงใน macOS, M-43 ปฏิทิน popup และ Safari, คำสั่ง merge/push |
+| Visual direction G | กระจกฝ้าบนพื้นสว่างพาสเทล ธีมเดียว (PO 2026-11-25 กลับคำ dark only) · `95c639d` docs, `17a4440` style, `cc6e26b` chore, `c9c987b` fix (การ์ดสูงเท่ากัน), `d733f31` docs · **deploy แล้ว 2026-11-29** (PO สั่ง merge + push: `main` fast-forward `ba0413e..d733f31`, bundle บนเว็บจริง `index-D2E7PL3x.js` / `index-CL0UPFBk.css` ตรงกับ build ในเครื่อง) · branch `style-glass` ลบแล้ว · รอ PO: M-41 เปิด "ลดความโปร่งใส" จริงใน macOS, M-43 ปฏิทิน popup และ Safari |
 | v2 | slice 0, slice 1, hold กันกดซ้ำ และ slice 2 (undo/redo) เสร็จและ deploy แล้ว (ดูสรุปด้านล่าง) · **dark mode only** (PO 2026-11-02 · ถูกแทนด้วย G 2026-11-25) `e747fe7` style + `8ce8887` chore deploy แล้ว 2026-11-04 (workflow 41812662971) · `3486359` chore V2-17 ตรวจ CSS ที่ build · **US-18 งานใหม่อยู่บนสุด** (PO 2026-11-05) `8a8e1e8` feat + `1f16b9d` chore + `ec8cd68` docs — deploy แล้ว 2026-11-06 (workflow 42198544329) · **slice 3 กำหนดส่ง** deploy แล้ว 2026-11-24 (workflow 45382445281 — `uncompleteTask` คง `dueDate` แล้ว) · ถัดไป slice 4 (แก้ชื่อ inline) · โหมดตรวจลำดับมี "เลิกทำ" ย้อนคำตอบทีละคู่แล้ว (US-9) |
 
 MVP1 ถือว่าปิดเมื่อ MANUAL_QA ครบ การเริ่ม v2 slice 0 ไม่ต้องรอข้อนั้น เพราะ slice 0 ไม่แตะ UI ที่ค้างตรวจ
@@ -263,7 +263,7 @@ PO พบว่าหลังตอบคู่หนึ่ง คู่ถั�
 
 ### Visual direction G — กระจกฝ้าบนพื้นสว่างพาสเทล — สรุป (2026-11-28/29)
 
-**การตัดสินใจ:** PO เปลี่ยนหน้าตาทั้งแอปเป็น Glassmorphism ธีมสว่างพาสเทล (2026-11-25) **กลับคำ dark only ของ 2026-11-02** · พฤติกรรม ข้อความ labels และโครง DOM ไม่เปลี่ยน · ทำบน branch `style-glass` จาก `main` (ไม่มี slice 4) ยังไม่ merge ไม่ push
+**การตัดสินใจ:** PO เปลี่ยนหน้าตาทั้งแอปเป็น Glassmorphism ธีมสว่างพาสเทล (2026-11-25) **กลับคำ dark only ของ 2026-11-02** · พฤติกรรม ข้อความ labels และโครง DOM ไม่เปลี่ยน · ทำบน branch `style-glass` จาก `main` (ไม่มี slice 4) แล้ว merge เข้า `main` แบบ fast-forward และ deploy 2026-11-29
 
 | Commit (บน `style-glass`) | เนื้อหา |
 |---|---|
@@ -271,6 +271,8 @@ PO พบว่าหลังตอบคู่หนึ่ง คู่ถั�
 | style(v2): glassmorphism pastel light theme | `src/index.css` (token ชุดใหม่ + utility `glass` / `chip` / `well` / `well-dashed` + ทางสำรองทึบ), `index.html` (IBM Plex Sans Thai 400–700), component 8 ไฟล์, เทสต์ที่แก้ตามตารางด้านล่าง, MANUAL_QA M-40–M-45 |
 | chore: verify-v2 single-theme and fallback checks | V2-16 / V2-17 เขียนใหม่เป็น "ธีมเดียว", V2-19 ใหม่ (ทางสำรองสองบล็อก), self-test กรณี r เปลี่ยน + กรณี z ใหม่, SG-01 เข้า `SLICE_3` |
 | fix(v2): review cards share equal height | การ์ดตรวจลำดับสองใบเป็น grid สองแถว `1fr` + เทสต์ SG-02 (เข้า `SLICE_1`) + เกณฑ์ความสูงใน M-44 |
+
+**Deploy (2026-11-29, PO สั่ง merge + push):** `git merge --ff-only style-glass` บน `main` (`ba0413e..d733f31`, 5 commit) → เทสต์ 398/398 และ build บน `main` ก่อน push → `git push origin main` → เว็บจริงเสิร์ฟ `index-D2E7PL3x.js` / `index-CL0UPFBk.css` (ชื่อเท่ากับ build ในเครื่อง) ราว 1 นาทีหลัง push · ไม่มี `gh` ในเครื่อง จึงยืนยันจากชื่อไฟล์บนเว็บแทนสถานะ workflow · CSS บนเว็บมีบล็อก `prefers-reduced-transparency` และไม่มี `prefers-color-scheme` · เปิดเว็บจริงใน browser pane (ดูอย่างเดียว): แถบหัวเบลอ 18px พื้น `#efeaf6` `color-scheme: light` แสง 3 ดวง ฟอนต์ IBM Plex Sans Thai 400–700 โหลดครบ console ไม่มี error · ลบ branch `style-glass` (merge แล้ว)
 
 **ทำไมต้องมีทางสำรองแบบทึบ:** ตัวหนังสือบนกระจกโปร่งอ่านออกได้เพราะแสงสีข้างหลังถูกเบลอ ถ้าผู้ใช้เปิด "ลดความโปร่งใส" ของเครื่อง หรือเบราว์เซอร์ไม่รองรับ `backdrop-filter` กระจกโปร่งจะวางบนสีดิบ → ใต้ `@media (prefers-reduced-transparency: reduce)` และ `@supports not (backdrop-filter …)` กระจกเป็นสีทึบ #f8f6fc ไม่มีเบลอ แสงถูกซ่อน และ chip เป็นพื้นขาวทึบขอบ muted (8.47:1 เทียบพื้นแถว) · V2-19 ตรวจว่าสองบล็อกยังอยู่
 
@@ -352,7 +354,7 @@ PO พบว่าหลังตอบคู่หนึ่ง คู่ถั�
 - M-16 ผ่านบนเครื่องจริงของ PO แล้ว (2026-10-20) → push และ deploy slice 0 แล้ว
 - M-22 (hold) ผ่านใน browser pane · ไม่ตรวจบนโทรศัพท์ (PO 2026-10-31)
 - ปุ่ม ↑↓ disabled 1.73:1 (ตอน dark only 2026-11-02 · ค่าของ G ดูบรรทัดถัดไป) — WCAG ยกเว้น control ที่ disabled จดไว้ไม่แก้
-- G: ปุ่ม disabled (token disabled บนกระจก) ราว 1.8:1 — WCAG ยกเว้น control ที่ disabled จดไว้ไม่แก้ · M-41 เปิด "ลดความโปร่งใส" จริงใน macOS และ M-43 (ปฏิทิน popup, Safari) รอ PO · G ยังอยู่บน `style-glass` รอ PO สั่ง merge / push
+- G: ปุ่ม disabled (token disabled บนกระจก) ราว 1.8:1 — WCAG ยกเว้น control ที่ disabled จดไว้ไม่แก้ · M-41 เปิด "ลดความโปร่งใส" จริงใน macOS และ M-43 (ปฏิทิน popup, Safari) รอ PO · G deploy แล้ว 2026-11-29 (ดูหัวข้อ Deploy ในสรุป G)
 - ป้าย "เลยกำหนด N วัน" ขึ้น 2 บรรทัดที่ 375px (คอลัมน์ชื่อกว้าง 111px ขาดราว 12px) — PO 2026-11-14/15: คงไว้ จดไว้ไม่แก้ · ตั้งแต่ G ป้ายมุม 14px จึงเป็นกล่องมุมมนเมื่อขึ้น 2 บรรทัด (PO 2026-11-29)
 - ปุ่มวันส่งใต้ชื่องานสูง 28px ต่ำกว่าเกณฑ์ 40px ของแอป — ข้อยกเว้นที่ PO อนุมัติ 2026-11-15 (เกิน 24px ของ WCAG 2.5.8) ปุ่มอื่นยัง ≥ 40px
 - พิมพ์ "วัน" ทับวันส่งเดิมด้วยคีย์บอร์ด (เช่น 27) ได้ history 2 entry (02 แล้ว 27) — ตามสเปคที่ไม่รวม undo ของการพิมพ์ทีละช่อง
