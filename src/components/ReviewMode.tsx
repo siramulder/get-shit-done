@@ -25,7 +25,7 @@ type Props = {
 
 // One class for both cards, so colour can never favour an answer.
 const cardClass =
-  'glass relative flex min-h-28 flex-1 flex-col items-start justify-center gap-1 rounded-[26px] px-5 py-4 text-left text-ink focus-visible:outline-[2.5px] focus-visible:outline-offset-4 focus-visible:outline-ink'
+  'glass relative flex min-h-28 flex-col items-start justify-center gap-1 rounded-[26px] px-5 py-4 text-left text-ink focus-visible:outline-[2.5px] focus-visible:outline-offset-4 focus-visible:outline-ink'
 const pillButton = 'h-11 rounded-full px-5 font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink'
 
 // While an answer is held the pair stays on screen, the chosen card is marked and the other one dims.
@@ -174,7 +174,8 @@ export function ReviewMode({
             <h2 id={headingId} className="text-left text-[26px] font-bold leading-snug">
               {labels.review.question}
             </h2>
-            <div className="relative flex flex-1 flex-col gap-3">
+            {/* Two equal rows (1fr 1fr): a card with a badge is never taller than the one without. */}
+            <div className="relative grid flex-1 grid-rows-[1fr_1fr] gap-3">
               {/* The light sits on the line between the two cards, mirrored top/bottom, so neither card
                   picks up more colour than the other (colour never favours an answer). */}
               <div aria-hidden="true" className="pointer-events-none absolute inset-0">

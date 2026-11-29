@@ -277,6 +277,17 @@ describe('due-date badges on the cards (slice 3)', () => {
     expect(card('lower')).toHaveClass('glass', 'text-ink')
   })
 
+  it('SG-02 the two cards share one grid of two equal rows, so a badge on one card never makes it taller', () => {
+    renderMode(undefined, noUndo, new Map([['C', overdue]]))
+    const rows = card('upper').parentElement!
+    expect(card('lower').parentElement).toBe(rows)
+    // 1fr 1fr: both rows are as tall as the taller content needs, and share the free space equally.
+    expect(rows).toHaveClass('grid', 'grid-rows-[1fr_1fr]')
+    expect(rows).not.toHaveClass('flex')
+    // a card that could grow on its own (flex-1) would be sized by its own content again
+    for (const position of ['upper', 'lower'] as const) expect(card(position)).not.toHaveClass('flex-1')
+  })
+
   it('AC-6.3 after an answer-undo the restored pair is announced with its badges too', () => {
     renderMode(undefined, { canUndo: false, undoLabel: null, undoCount: 1, undoneLabel: labels.review.answerUpper('งาน C') }, new Map([['C', overdue]]))
     expect(liveText()).toBe(

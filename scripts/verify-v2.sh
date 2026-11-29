@@ -14,12 +14,12 @@ BASE_HASH=19ccfada7707c509d73a0f61effb89096df3ed00
 # Test ids that must appear in *.test.ts(x) names, per slice (checked cumulatively 0..N).
 # When a slice starts: add SLICE_<n>="..." and bump LATEST_SLICE.
 SLICE_0="AC-16.1 AC-16.2 AC-16.3 AC-16.4 AC-17.1 S0-01 S0-02 S0-03 S0-04 S0-05 S0-05b S0-06 S0-07 S0-08 S0-09 S0-10"
-SLICE_1="AC-6.1 AC-6.2 AC-6.4 AC-7.1 AC-7.2 AC-7.3 AC-7.4 AC-7.5 AC-7.6 AC-8.1 AC-10.1 AC-10.2 AC-10.3 AC-F1.1 AC-F1.3 S1-01 S1-02 S1-03 S1-04 S1-05 S1-06 S1-07 S1-08 S1-09 S1-10 S1-11 S1-12 S1-13 S1-14 S1-15"
+SLICE_1="AC-6.1 AC-6.2 AC-6.4 AC-7.1 AC-7.2 AC-7.3 AC-7.4 AC-7.5 AC-7.6 AC-8.1 AC-10.1 AC-10.2 AC-10.3 AC-F1.1 AC-F1.3 S1-01 S1-02 S1-03 S1-04 S1-05 S1-06 S1-07 S1-08 S1-09 S1-10 S1-11 S1-12 S1-13 S1-14 S1-15 SG-02"
 # AC-18.x (US-18 new task on top, PO 2026-11-05) ride on slice 2: the change lives in useTasks and its undo history.
 SLICE_2="AC-9.1 AC-9.2 AC-15.1 AC-15.2 AC-15.3 AC-15.4 AC-15.5 AC-15.7 AC-15.8 AC-15.9 S2-01 S2-02 S2-03 S2-04 S2-05 S2-06 S2-07 S2-08 S2-09 S2-10 S2-11 S2-12 S2-13 S2-14 S2-15 S2-16 S2-17 S2-18 S2-19 S2-20 S2-21 S2-22 AC-18.1 AC-18.2 AC-18.3"
 # AC-12.4 (badge contrast) is measured in the browser (MANUAL_QA M-34), so it has no test id here.
 # Visual direction G (PO 2026-11-25) adds no slice; its guard tests ride on the slice whose code they pin:
-# SG-01 (no glass inside a glass row, incl. the date editor) on slice 3.
+# SG-01 (no glass inside a glass row, incl. the date editor) on slice 3, SG-02 (equal review cards) on slice 1.
 SLICE_3="AC-6.3 AC-11.1 AC-11.2 AC-11.3 AC-11.4 AC-12.1 AC-12.2 AC-12.3 AC-12.5 AC-12.6 AC-13.1 AC-13.2 S3-01 S3-02 S3-03 S3-04 S3-05 S3-06 S3-07 S3-08 S3-09 S3-10 S3-11 S3-12 S3-13 S3-14 S3-15 S3-16 S3-17 SG-01"
 LATEST_SLICE=3
 
